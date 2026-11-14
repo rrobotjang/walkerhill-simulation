@@ -132,3 +132,38 @@ BATCH_SPEC: dict[str, object] = {
     "case_study_model": "GPT-4o",
     "case_study_temperature": 0.7,
 }
+
+
+# Paper sections IV.B.1-IV.B.3: the two reported results, kept verbatim so the
+# reference engine can be read side by side with the publication. Revenue is in
+# NZD for a 36-room property over the 31-day January 2026 horizon.
+PAPER_RESULTS: dict[str, dict[str, float]] = {
+    "static": {
+        "conversion": 0.446,
+        "revenue": 20370.37,
+        "adr": 212.19,
+        "revpar": 18.25,
+        "room_nights": 96.0,
+        "occupancy": 96.0 / (36 * 31),
+    },
+    "dynamic": {
+        "conversion": 0.821,
+        "revenue": 24217.92,
+        "adr": 150.42,
+        "revpar": 21.70,
+        "room_nights": 161.0,
+        "occupancy": 161.0 / (36 * 31),
+    },
+    "segment_static": {
+        "budget": 0.464,
+        "business": 0.833,
+        "leisure": 0.354,
+        "luxury": 0.571,
+    },
+    "segment_dynamic": {
+        "budget": 0.929,
+        "business": 0.917,
+        "leisure": 0.815,
+        "luxury": 0.286,
+    },
+}
