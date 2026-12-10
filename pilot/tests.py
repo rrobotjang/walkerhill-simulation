@@ -4,7 +4,7 @@ from __future__ import annotations
 import random
 import unittest
 
-from .backend import MockBackend
+from .backend import LLMBackend, MockBackend
 from .contracts import Contract, Reply
 from .ground_truth import (
     PRICE_BUCKETS,
@@ -165,6 +165,38 @@ class PilotTests(unittest.TestCase):
         self.assertIn("design unjustified", pilot_decision(True, False))
         self.assertIn("PROCEED", pilot_decision(False, True))
         self.assertIn("heterogeneity", pilot_decision(False, False))
+
+    def test_llm_backend_parses_contracts_and_enforces_budget(self) -> None:
+        import os
+
+        persona = build_population(2)[0]
+        responses = [
+            {"choices": [{"message": {"content": '{"probability": 0.42}'}}]},
+            {"choices": [{"message": {"content": '```json\n{"accepted": true}\n```'}}]},
+            {"choices": [{"message": {"content": '{"accepted": false, "reason": "price"}'}}]},
+        ]
+
+        def fake_transport(url, headers, payload, timeout):
+            return responses.pop(0)
+
+        old_key = os.environ.get("TEST_PILOT_KEY")
+        os.environ["TEST_PILOT_KEY"] = "dummy-key"
+        try:
+            backend = LLMBackend("gpt-4.1-mini", api_key_env="TEST_PILOT_KEY", max_calls=3, transport=fake_transport)
+            r_num = backend.reply(Contract.NUMERIC, persona, 200000)
+            r_bin = backend.reply(Contract.BINARY, persona, 200000)
+            r_rsn = backend.reply(Contract.REASONED, persona, 200000)
+            self.assertAlmostEqual(r_num.probability, 0.42)
+            self.assertTrue(r_bin.accepted)
+            self.assertFalse(r_rsn.accepted)
+            self.assertEqual(r_rsn.reason, "price")
+            with self.assertRaises(RuntimeError):
+                backend.reply(Contract.BINARY, persona, 200000)
+        finally:
+            if old_key is None:
+                os.environ.pop("TEST_PILOT_KEY", None)
+            else:
+                os.environ["TEST_PILOT_KEY"] = old_key
 
 
 if __name__ == "__main__":
