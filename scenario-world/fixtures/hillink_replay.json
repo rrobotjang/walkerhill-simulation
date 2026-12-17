@@ -1,0 +1,72 @@
+{
+  "simulation_metadata": {
+    "project": "walkerhill-simulation",
+    "version": "autonomy_v1-fixture",
+    "max_rounds": null,
+    "source": "autonomy",
+    "source_mode": "many",
+    "scenario_date": "2026-12-18"
+  },
+  "replay_event_stream": [
+    {
+      "event_id": "EVT_many_A02_001",
+      "timestamp": "2026-12-18T15:00:00+09:00",
+      "mode": "many",
+      "trigger": "obligation",
+      "api_call_record": {
+        "llm_raw_response": "{\"decision\": \"checkin\", \"location\": \"HOTEL_GATE\"}"
+      },
+      "state_snapshot_before": {
+        "location": "UNKNOWN"
+      },
+      "state_snapshot_after": {
+        "location": "HOTEL_GATE"
+      }
+    },
+    {
+      "event_id": "EVT_many_A02_002",
+      "timestamp": "2026-12-18T17:30:00+09:00",
+      "mode": "many",
+      "trigger": "choice",
+      "api_call_record": {
+        "llm_raw_response": "{\"decision\": \"WINE_FAIR\", \"location\": \"FOREST_PARK\", \"spend\": 0}"
+      },
+      "state_snapshot_before": {
+        "location": "HOTEL_GATE"
+      },
+      "state_snapshot_after": {
+        "location": "FOREST_PARK"
+      }
+    },
+    {
+      "event_id": "EVT_many_A04_001",
+      "timestamp": "2026-12-18T12:00:00+09:00",
+      "mode": "many",
+      "trigger": "choice",
+      "api_call_record": {
+        "llm_raw_response": "{\"decision\": \"lunch\", \"location\": \"THE_BUFFET\", \"spend\": 79000}"
+      },
+      "state_snapshot_before": {
+        "location": "UNKNOWN"
+      },
+      "state_snapshot_after": {
+        "location": "THE_BUFFET"
+      }
+    },
+    {
+      "event_id": "EVT_many_A04_002",
+      "timestamp": "2026-12-18T18:00:00+09:00",
+      "mode": "many",
+      "trigger": "obligation",
+      "api_call_record": {
+        "llm_raw_response": "{\"decision\": \"leave\", \"location\": \"HOTEL_GATE\"}"
+      },
+      "state_snapshot_before": {
+        "location": "THE_BUFFET"
+      },
+      "state_snapshot_after": {
+        "location": "HOTEL_GATE"
+      }
+    }
+  ]
+}
