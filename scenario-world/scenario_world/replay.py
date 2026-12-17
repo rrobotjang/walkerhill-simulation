@@ -131,8 +131,18 @@ def replay_scenario(document: dict[str, Any]) -> dict[str, Any]:
             "spend_krw",
             response.get("spend", response.get("amount_krw")),
         )
-        if isinstance(spend, bool) or not isinstance(spend, int) or spend < 0:
-            raise ValueError(f"{event_id}: spend must be a non-negative integer")
+        # 지출이 기록되지 않은 경우 None으로 유지한다.
+        # 실제 0원 지출과 구분해야 한다.
+        if spend is None:
+            pass
+        elif (
+            isinstance(spend, bool)
+            or not isinstance(spend, int)
+            or spend < 0
+        ):
+            raise ValueError(
+                f"{event_id}: spend must be a non-negative integer or None"
+            )
         if target is None:
             raise ValueError(f"{event_id}: response does not identify a supported venue")
 
@@ -145,24 +155,42 @@ def replay_scenario(document: dict[str, Any]) -> dict[str, Any]:
         budget_before = before.get("budget_krw")
         budget_after = after.get("budget_krw")
         if isinstance(budget_before, int) and not isinstance(budget_before, bool):
-            if spend > budget_before:
+            if spend is None:
                 checks["budget"] = {
-                    "status": "failed",
-                    "available_krw": budget_before,
-                    "spend_krw": spend,
+                    "status": "not_checked",
+                    "reason": "spend amount is missing from source event",
                 }
+            
+            elif (
+                isinstance(budget_before, int)
+                and not isinstance(budget_before, bool)
+            ):
+                if spend > budget_before:
+                    checks["budget"] = {
+                        "status": "failed",
+                        "available_krw": budget_before,
+                        "spend_krw": spend,
+                    }
+                else:
+                    expected_remaining = budget_before - spend
+                    budget_matches = (
+                        budget_after is None
+                        or budget_after == expected_remaining
+                    )
+            
+                    checks["budget"] = {
+                        "status": "passed" if budget_matches else "failed",
+                        "available_krw": budget_before,
+                        "spend_krw": spend,
+                        "expected_remaining_krw": expected_remaining,
+                        "reported_remaining_krw": budget_after,
+                    }
+            
             else:
-                expected_remaining = budget_before - spend
-                budget_matches = budget_after is None or budget_after == expected_remaining
                 checks["budget"] = {
-                    "status": "passed" if budget_matches else "failed",
-                    "available_krw": budget_before,
-                    "spend_krw": spend,
-                    "expected_remaining_krw": expected_remaining,
-                    "reported_remaining_krw": budget_after,
+                    "status": "not_checked",
+                    "reason": "no before-budget snapshot",
                 }
-        else:
-            checks["budget"] = {"status": "not_checked", "reason": "no before-budget snapshot"}
 
         reported_location = after.get("location")
         canonical_reported_location = (
