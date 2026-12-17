@@ -1,0 +1,80 @@
+{
+  "visit_id": "fixture-visit-20261218-A02",
+  "engine": {
+    "name": "autonomy_v1",
+    "version": "fixture+m4_c01",
+    "behavior_engine": "m4_c01",
+    "execution_mode": "LIVE_COMPUTATION_NOT_REPLAY",
+    "seed": 0
+  },
+  "judgment": {
+    "requested": "rules",
+    "actual": "rules",
+    "policy": "RULE_ONLY"
+  },
+  "visit": {
+    "visit_id": "fixture-visit-20261218-A02",
+    "start_date": "2026-12-18",
+    "duration": "stay_1",
+    "nights": 1,
+    "scenario_snapshot": {
+      "event_card_id": "SANTA_KIDS_VILLAGE_2026",
+      "scenario_id": "C01-EVENT-FIXTURE",
+      "start_date": "2026-12-18",
+      "duration": "stay_1",
+      "contract_status": "OFFICIAL_2026_WITH_EXPLICIT_VIRTUAL_PACKAGE"
+    }
+  },
+  "visits": {
+    "A02": {
+      "building": "GRAND",
+      "party_size": 3,
+      "phase": "stay",
+      "nights": 1,
+      "duration": "stay_1"
+    }
+  },
+  "plans": {
+    "A02": {
+      "summary": {
+        "completed": true,
+        "n_actions": 12,
+        "spent_krw": 182000,
+        "visit_days": [
+          {
+            "date": "2026-12-18",
+            "phase": "checkin",
+            "scene_count": 12
+          }
+        ]
+      },
+      "scenes": [
+        {
+          "time": "15:20",
+          "venue_id": "FOREST_PARK",
+          "label": "산타빌리지 3부"
+        },
+        {
+          "time": "18:10",
+          "venue_id": "THE_BUFFET",
+          "label": "저녁 식사"
+        }
+      ]
+    }
+  },
+  "runs": [],
+  "notices": [],
+  "input_missing": [],
+  "operating_summary": {
+    "party_count": 1,
+    "revenue_krw": 182000,
+    "profile": "external"
+  },
+  "ledger": {
+    "run_id": "fixture-visit-20261218-A02",
+    "checks": {
+      "receipts_equal_L4_L3_L2_L1": true
+    },
+    "receipts": {}
+  }
+}

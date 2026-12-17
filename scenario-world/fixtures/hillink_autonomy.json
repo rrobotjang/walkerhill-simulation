@@ -1,0 +1,185 @@
+{
+  "meta": {
+    "version": "autonomy_v1-fixture",
+    "personas": [
+      "A01",
+      "A02",
+      "A03",
+      "A04",
+      "A05",
+      "A07",
+      "A08",
+      "A10",
+      "blog41",
+      "blog42",
+      "blog43"
+    ],
+    "interventions": {
+      "none": "운영자 개입 없음",
+      "wine_fair_1300": "13:00 포레스트 파크 와인페어 개최 공지",
+      "pool_check": "실내 수영장 16:00~19:00 점검",
+      "pizzahill_full": "피자힐 저녁 17:30~20:30 예약 마감"
+    }
+  },
+  "run": {
+    "mode": "many",
+    "personas": {
+      "A02": {
+        "visit": {
+          "stay": true,
+          "building": "GRAND",
+          "nights": 1,
+          "phase": "checkin",
+          "party_size": 3,
+          "rel": "family_kids"
+        },
+        "log": [
+          {
+            "t": "15:00",
+            "e": "15:20",
+            "act": "checkin",
+            "loc": "HOTEL_GATE",
+            "label": "체크인",
+            "why": "도착 후 가장 먼저 해야 할 절차",
+            "charge": "",
+            "source": "obligation",
+            "domain": "체류",
+            "evidence": []
+          },
+          {
+            "t": "17:30",
+            "e": "19:00",
+            "act": "WINE_FAIR",
+            "loc": "FOREST_PARK",
+            "label": "포레스트 파크 와인페어",
+            "why": "투숙객 무료 입장 공지를 보고 저녁 전에 들르기로 함",
+            "charge": 0,
+            "source": "choice",
+            "domain": "식음",
+            "evidence": []
+          }
+        ],
+        "summary": {
+          "n_actions": 2,
+          "spent_krw": 0,
+          "completed": true
+        }
+      },
+      "A04": {
+        "visit": {
+          "stay": false,
+          "building": "GRAND",
+          "nights": 0,
+          "phase": "day_visit",
+          "party_size": 1,
+          "rel": "solo"
+        },
+        "log": [
+          {
+            "t": "12:00",
+            "e": "12:40",
+            "act": "lunch",
+            "loc": "THE_BUFFET",
+            "label": "점심 식사",
+            "why": "혼자 조용히 식사할 수 있는 시간대",
+            "charge": 79000,
+            "source": "choice",
+            "domain": "식음",
+            "evidence": []
+          },
+          {
+            "t": "18:00",
+            "e": "18:10",
+            "act": "leave",
+            "loc": "HOTEL_GATE",
+            "label": "귀가",
+            "why": "일정 종료",
+            "charge": "",
+            "source": "obligation",
+            "domain": "이동",
+            "evidence": []
+          }
+        ],
+        "summary": {
+          "n_actions": 2,
+          "spent_krw": 79000,
+          "completed": true
+        }
+      }
+    },
+    "notices": [],
+    "interaction": null,
+    "inputs_sha": "fixture-autonomy-sha",
+    "engine": {
+      "version": "autonomy_v1-fixture",
+      "llm_backend": "rules(LLM 호출 0)",
+      "seed": 0
+    },
+    "intervention": {
+      "id": "wine_fair_1300",
+      "label": "13:00 포레스트 파크 와인페어 개최 공지"
+    },
+    "compare": {
+      "A02": {
+        "cls": "새 행동 선택(행사)",
+        "new": [
+          ["WINE_FAIR", "FOREST_PARK"]
+        ],
+        "cancelled": [],
+        "reason": "개입 이후 와인페어를 새로 선택함"
+      },
+      "A04": {
+        "cls": "원래 일정 유지",
+        "new": [],
+        "cancelled": [],
+        "reason": "개입과 관련된 시설을 오늘 계획에서 쓰지 않음"
+      }
+    },
+    "baseline": {
+      "A02": {
+        "log": [
+          {
+            "t": "15:00",
+            "e": "15:20",
+            "act": "checkin",
+            "loc": "HOTEL_GATE",
+            "label": "체크인",
+            "why": "도착 후 가장 먼저 해야 할 절차",
+            "charge": "",
+            "source": "obligation",
+            "domain": "체류",
+            "evidence": []
+          }
+        ],
+        "summary": {
+          "n_actions": 1,
+          "spent_krw": 0,
+          "completed": true
+        }
+      }
+    },
+    "stories": {
+      "A02": {
+        "cls": "새 행동 선택(행사)",
+        "before": [],
+        "notice": {
+          "t": "13:00",
+          "text": "13:00 포레스트 파크 와인페어 개최 공지"
+        },
+        "steps": [
+          {
+            "kind": "선택",
+            "t": "17:30",
+            "label": "포레스트 파크 와인페어",
+            "why": "투숙객 무료 입장 공지를 보고 저녁 전에 들르기로 함",
+            "evidence": [],
+            "charge": 0
+          }
+        ],
+        "considered": [],
+        "blocked": [],
+        "keep_reason": null
+      }
+    }
+  }
+}

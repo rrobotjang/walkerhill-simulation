@@ -1,0 +1,7 @@
+{
+  "name": "pilot_a02_a04_wine_fair",
+  "personas": ["A02", "A04"],
+  "interventions": ["none", "wine_fair_1300"],
+  "seeds": [0, 1],
+  "compare": true
+}

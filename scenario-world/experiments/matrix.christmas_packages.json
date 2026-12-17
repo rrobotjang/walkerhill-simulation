@@ -1,0 +1,171 @@
+{
+  "name": "christmas_2026_walkerhill_packages",
+  "seeds": [0, 1],
+  "cases": [
+    {
+      "persona_id": "A02",
+      "package_id": "SANTA_PKG_2026_GRAND_HYVAA_JOULUA",
+      "start_date": "2026-12-18",
+      "building": "GRAND",
+      "party_size": 3,
+      "adult_count": 2,
+      "child_age_months": 60,
+      "visit_purpose": "family_time",
+      "event_enabled": true
+    },
+    {
+      "persona_id": "A02",
+      "package_id": "SANTA_PKG_2026_GRAND_HYVAA_JOULUA",
+      "start_date": "2026-12-24",
+      "building": "GRAND",
+      "party_size": 3,
+      "adult_count": 2,
+      "child_age_months": 60,
+      "visit_purpose": "family_time",
+      "event_enabled": true
+    },
+    {
+      "persona_id": "A02",
+      "package_id": "SANTA_PKG_2026_GRAND_HYVAA_JOULUA",
+      "start_date": "2026-12-25",
+      "building": "GRAND",
+      "party_size": 3,
+      "adult_count": 2,
+      "child_age_months": 60,
+      "visit_purpose": "family_time",
+      "event_enabled": true
+    },
+    {
+      "persona_id": "A02",
+      "package_id": "SANTA_PKG_2026_VISTA_DELUXE",
+      "start_date": "2026-12-18",
+      "building": "VISTA",
+      "party_size": 3,
+      "adult_count": 2,
+      "child_age_months": 60,
+      "visit_purpose": "family_time",
+      "event_enabled": true
+    },
+    {
+      "persona_id": "A02",
+      "package_id": "SANTA_PKG_2026_VISTA_DELUXE",
+      "start_date": "2026-12-24",
+      "building": "VISTA",
+      "party_size": 3,
+      "adult_count": 2,
+      "child_age_months": 60,
+      "visit_purpose": "family_time",
+      "event_enabled": true
+    },
+    {
+      "persona_id": "A02",
+      "package_id": "SANTA_PKG_2026_VISTA_DELUXE",
+      "start_date": "2026-12-25",
+      "building": "VISTA",
+      "party_size": 3,
+      "adult_count": 2,
+      "child_age_months": 60,
+      "visit_purpose": "family_time",
+      "event_enabled": true
+    },
+    {
+      "persona_id": "A07",
+      "package_id": "SANTA_PKG_2026_GRAND_JOULUA",
+      "start_date": "2026-12-18",
+      "building": "GRAND",
+      "party_size": 3,
+      "adult_count": 2,
+      "child_age_months": 60,
+      "visit_purpose": "dining",
+      "event_enabled": true
+    },
+    {
+      "persona_id": "A07",
+      "package_id": "SANTA_PKG_2026_GRAND_JOULUA",
+      "start_date": "2026-12-24",
+      "building": "GRAND",
+      "party_size": 3,
+      "adult_count": 2,
+      "child_age_months": 60,
+      "visit_purpose": "dining",
+      "event_enabled": true
+    },
+    {
+      "persona_id": "A07",
+      "package_id": "SANTA_PKG_2026_GRAND_JOULUA",
+      "start_date": "2026-12-25",
+      "building": "GRAND",
+      "party_size": 3,
+      "adult_count": 2,
+      "child_age_months": 60,
+      "visit_purpose": "dining",
+      "event_enabled": true
+    },
+    {
+      "persona_id": "A08",
+      "package_id": "SANTA_PKG_2026_VISTA_SIGNATURE",
+      "start_date": "2026-12-18",
+      "building": "VISTA",
+      "party_size": 3,
+      "adult_count": 2,
+      "child_age_months": 60,
+      "visit_purpose": "wellness",
+      "event_enabled": true
+    },
+    {
+      "persona_id": "A08",
+      "package_id": "SANTA_PKG_2026_VISTA_SIGNATURE",
+      "start_date": "2026-12-24",
+      "building": "VISTA",
+      "party_size": 3,
+      "adult_count": 2,
+      "child_age_months": 60,
+      "visit_purpose": "wellness",
+      "event_enabled": true
+    },
+    {
+      "persona_id": "A08",
+      "package_id": "SANTA_PKG_2026_VISTA_SIGNATURE",
+      "start_date": "2026-12-25",
+      "building": "VISTA",
+      "party_size": 3,
+      "adult_count": 2,
+      "child_age_months": 60,
+      "visit_purpose": "wellness",
+      "event_enabled": true
+    },
+    {
+      "persona_id": "A04",
+      "package_id": "DOUGLAS_SOLO_CHRISTMAS_2026",
+      "start_date": "2026-12-18",
+      "building": "DOUGLAS",
+      "party_size": 1,
+      "adult_count": 1,
+      "child_age_months": 0,
+      "visit_purpose": "rest",
+      "event_enabled": false
+    },
+    {
+      "persona_id": "A04",
+      "package_id": "DOUGLAS_SOLO_CHRISTMAS_2026",
+      "start_date": "2026-12-24",
+      "building": "DOUGLAS",
+      "party_size": 1,
+      "adult_count": 1,
+      "child_age_months": 0,
+      "visit_purpose": "rest",
+      "event_enabled": false
+    },
+    {
+      "persona_id": "A04",
+      "package_id": "DOUGLAS_SOLO_CHRISTMAS_2026",
+      "start_date": "2026-12-25",
+      "building": "DOUGLAS",
+      "party_size": 1,
+      "adult_count": 1,
+      "child_age_months": 0,
+      "visit_purpose": "rest",
+      "event_enabled": false
+    }
+  ]
+}

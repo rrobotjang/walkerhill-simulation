@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Scenario World · Walker Hill</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23173b30'/%3E%3Cpath d='M6 23V10l5 7 5-10 5 10 5-7v13' fill='none' stroke='%23fffdf8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/motion.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <div class="page-glow" aria-hidden="true"></div>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Scenario World home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" role="img" aria-hidden="true">
+            <path d="M5 24V9l5 8 6-11 6 11 5-8v15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5 24h22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="eyebrow">Walker Hill Intelligence</span>
+          <span class="brand-title">Scenario World</span>
+        </span>
+      </a>
+      <div class="status-cluster">
+        <span id="health-pill" class="pill pill-muted">Connecting</span>
+        <span class="pill pill-outline">Rules / replay</span>
+      </div>
+    </header>
+
+    <main class="layout">
+      <aside class="setup-panel panel" aria-labelledby="setup-title">
+        <div class="panel-heading">
+          <p class="eyebrow">01 / Setup</p>
+          <h1 id="setup-title">Christmas 2026</h1>
+          <p class="lede">A virtual family visit built from approved personas, the Santa 2026 package contract, and HILLINK’s rules engine.</p>
+        </div>
+
+        <form id="simulation-form" novalidate>
+          <label class="field">
+            <span class="field-label">Scenario prompt</span>
+            <textarea id="prompt" name="prompt" rows="5" maxlength="4000" required>2대 1소 가족이 산타빌리지 3부와 조식을 어떻게 소비하는지 보고 싶다.</textarea>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Package</span>
+            <select id="package" name="package" required>
+              <option value="SANTA_PKG_2026_GRAND_HYVAA_JOULUA">Grand Hyvää · 1박</option>
+            </select>
+            <span class="field-hint" id="package-hint">Official starting-rate reference · not a confirmed sale price.</span>
+          </label>
+
+          <label class="field">
+            <span class="field-label">Simulation engine</span>
+            <select id="judgment-mode" name="judgment-mode" required>
+              <option value="rules">HILLINK rules</option>
+              <option value="llm_pilot" selected>Local LLM ReAct</option>
+            </select>
+            <span class="field-hint">HILLINK rules requires HILLINK online. Local LLM ReAct uses the configured model.</span>
+          </label>
+
+          <div class="field-row">
+            <label class="field">
+              <span class="field-label">Arrival date</span>
+              <input id="start-date" name="start-date" type="date" min="2026-12-18" max="2026-12-25" value="2026-12-18" required>
+            </label>
+            <label class="field">
+              <span class="field-label">Seed</span>
+              <input id="seed" name="seed" type="number" min="0" max="9999" step="1" value="0">
+            </label>
+          </div>
+
+          <fieldset class="field persona-fieldset">
+            <legend class="field-label">Personas <span id="persona-count" class="count">0 / 11</span></legend>
+            <div id="persona-list" class="persona-list" aria-live="polite">
+              <p class="muted small">Loading approved personas…</p>
+            </div>
+            <p class="field-hint">Only approved personas are selectable. Maximum eleven.</p>
+          </fieldset>
+
+          <label class="toggle">
+            <input id="include-ledger" name="include-ledger" type="checkbox" checked>
+            <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+            <span>Include receipt ledger</span>
+          </label>
+
+          <button id="run-button" class="primary-button" type="submit">
+            <span class="button-label">Run simulation</span>
+            <span class="button-arrow" aria-hidden="true">→</span>
+          </button>
+          <p id="form-error" class="form-error" role="alert" hidden></p>
+        </form>
+
+        <div class="setup-footnote">
+          <span class="footnote-rule" aria-hidden="true"></span>
+          <p>Virtual conditions only. No booking or payment occurs; menu quantities are estimates, not actual sales.</p>
+        </div>
+      </aside>
+
+      <section class="workspace" aria-labelledby="workspace-title">
+        <div class="workspace-head">
+          <div>
+            <p class="eyebrow">02 / Observe</p>
+            <h2 id="workspace-title">From persona to package signal</h2>
+            <p class="lede">Run the Christmas scenario, then read the action trace, simulated spend, and operator report in one place.</p>
+          </div>
+          <div id="run-status" class="run-status" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="run-status-text">Idle</span>
+          </div>
+        </div>
+
+        <div class="stat-grid" aria-label="Graph summary">
+          <article class="stat-card">
+            <span class="stat-label">Nodes</span>
+            <strong id="stat-nodes">—</strong>
+            <span class="stat-note">entity graph</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Edges</span>
+            <strong id="stat-edges">—</strong>
+            <span class="stat-note">typed relations</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Personas</span>
+            <strong id="stat-personas">—</strong>
+            <span class="stat-note">approved library</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Products</span>
+            <strong id="stat-products">—</strong>
+            <span class="stat-note">Christmas reference</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Ontology</span>
+            <strong id="stat-ontology">—</strong>
+            <span class="stat-note">customer types</span>
+          </article>
+        </div>
+
+        <div class="result-grid">
+          <article class="panel result-panel" aria-labelledby="result-title">
+            <div class="panel-heading compact">
+              <p class="eyebrow">Run result</p>
+              <h3 id="result-title">No run yet</h3>
+            </div>
+            <div id="result-meta" class="meta-grid">
+              <div class="meta-item"><span>Simulation</span><strong>—</strong></div>
+              <div class="meta-item"><span>HILLINK visit</span><strong>—</strong></div>
+              <div class="meta-item"><span>Engine</span><strong>—</strong></div>
+              <div class="meta-item"><span>Judgment</span><strong>—</strong></div>
+            </div>
+            <div id="result-error" class="result-error" role="alert" hidden></div>
+            <div id="persona-table-wrap" class="table-wrap">
+              <div class="empty-state">
+                <span class="empty-mark" aria-hidden="true">01</span>
+                <p>Run a simulation to see persona-level actions and simulated spend.</p>
+              </div>
+            </div>
+            <div id="visit-motion" class="motion-mount" hidden></div>
+          </article>
+
+          <article class="panel report-panel" aria-labelledby="report-title">
+            <div class="panel-heading compact">
+              <p class="eyebrow">Operator report</p>
+              <h3 id="report-title">Fast readout</h3>
+            </div>
+            <div class="report-toolbar">
+              <button id="interpret-button" class="secondary-button" type="button" disabled>Generate interpretation</button>
+              <label class="inline-toggle">
+                <input id="translate-ontology" type="checkbox" checked>
+                <span>Translate ontology</span>
+              </label>
+            </div>
+            <div id="interpretation" class="interpretation" aria-live="polite" hidden></div>
+            <div id="report" class="report" aria-live="polite">
+              <div class="empty-state">
+                <span class="empty-mark" aria-hidden="true">02</span>
+                <p>The generated report will appear here after a run.</p>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <article class="panel graph-panel" aria-labelledby="graph-title">
+          <div class="panel-heading compact">
+            <p class="eyebrow">03 / Entity graph</p>
+            <h3 id="graph-title">Persona → type → product</h3>
+          </div>
+          <div id="graph-summary" class="graph-summary">
+            <div class="empty-state">
+              <span class="empty-mark" aria-hidden="true">03</span>
+              <p>Loading graph structure…</p>
+            </div>
+          </div>
+        </article>
+
+        <article id="autonomy-panel" class="panel autonomy-panel" aria-labelledby="autonomy-title">
+          <div class="panel-heading compact">
+            <p class="eyebrow">04 / Autonomy day</p>
+            <h3 id="autonomy-title">자율 하루</h3>
+            <p class="lede">HILLINK rules 또는 Scenario World LLM ReAct로 하루 행동을 시뮬레이션하고, 개입 전후를 비교합니다.</p>
+          </div>
+          <form id="autonomy-form" class="autonomy-form">
+            <div class="autonomy-toolbar">
+              <label class="field autonomy-field">
+                <span class="field-label">Engine</span>
+                <select id="autonomy-engine">
+                  <option value="hillink" selected>HILLINK rules</option>
+                  <option value="llm_react">Scenario World LLM ReAct</option>
+                </select>
+              </label>
+              <label class="field autonomy-field">
+                <span class="field-label">Intervention</span>
+                <select id="autonomy-intervention" disabled>
+                  <option value="none">HILLINK meta loading…</option>
+                </select>
+              </label>
+              <label class="field autonomy-field">
+                <span class="field-label">Seed</span>
+                <input id="autonomy-seed" type="number" min="0" max="9999" value="0">
+              </label>
+              <label class="inline-toggle autonomy-compare-toggle">
+                <input id="autonomy-compare" type="checkbox" disabled>
+                <span>Compare before / after</span>
+              </label>
+              <button id="autonomy-run" class="secondary-button autonomy-run" type="submit" disabled>Run autonomy day</button>
+            </div>
+            <p id="autonomy-compare-hint" class="muted small">
+              Select an intervention to enable before/after comparison.
+            </p>
+            <label class="field autonomy-prompt-field">
+              <span class="field-label">Scenario prompt</span>
+              <textarea id="autonomy-prompt" rows="3" maxlength="4000">Simulate one independent Walkerhill autonomy day for each persona. Use only supplied persona and hotel-graph facts; do not invent availability or prices.</textarea>
+            </label>
+            <fieldset class="autonomy-persona-field">
+              <legend>Personas <span id="autonomy-count" class="count">0 / 11</span></legend>
+              <div id="autonomy-personas" class="autonomy-personas">
+                <p class="muted small">Loading HILLINK autonomy meta…</p>
+              </div>
+            </fieldset>
+            <p id="autonomy-error" class="form-error" role="alert" hidden></p>
+          </form>
+          <div id="autonomy-status" class="autonomy-status" role="status" aria-live="polite" data-mode="loading">Loading HILLINK autonomy meta…</div>
+          <div id="autonomy-motion" class="motion-mount" hidden></div>
+          <div id="autonomy-result" class="autonomy-result" aria-live="polite">
+            <div class="empty-state">
+              <span class="empty-mark" aria-hidden="true">04</span>
+              <p>Run an autonomy day to see the action timeline, intervention comparison, and visited-venue menu estimates.</p>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Walker Hill · Scenario World</span>
+      <span>Simulated visits · uncalibrated menu-volume estimates, not actual sales.</span>
+    </footer>
+  </div>
+</body>
+</html>
