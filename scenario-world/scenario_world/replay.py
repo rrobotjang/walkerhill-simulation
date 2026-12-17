@@ -83,7 +83,16 @@ def _parse_raw_response(event: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(response, dict):
         raise ValueError(f"{event.get('event_id', '<unknown>')}: response must be a JSON object")
     return response
+    
+print("=== REPLAY INPUT DIAGNOSTIC ===")
+print("Root type:", type(document).__name__)
 
+if isinstance(document, dict):
+    metadata = document.get("simulation_metadata")
+    print("Metadata type:", type(metadata).__name__)
+    print("Metadata value:", repr(metadata))
+else:
+    print("Replay input is not a dictionary")
 
 def replay_scenario(document: dict[str, Any]) -> dict[str, Any]:
     metadata = document.get("simulation_metadata")
