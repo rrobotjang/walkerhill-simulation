@@ -132,6 +132,7 @@ class PersonaCatalog:
                         if row.get("description") is not None
                         else None
                     ),
+                ),
             )
 
         return cls(personas=personas, approved_ids=approved, registry=registry)
