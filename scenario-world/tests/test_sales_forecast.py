@@ -17,6 +17,7 @@ from scenario_world.sales_forecast import (
 )
 
 
+
 def _persona_catalog() -> PersonaCatalog:
     persona = Persona(
         id="A02",
@@ -24,8 +25,14 @@ def _persona_catalog() -> PersonaCatalog:
         ontology_type="가족·친족",
         sim=True,
         demo=True,
+        name="가족 방문객",
     )
-    return PersonaCatalog([persona], approved_ids={"A02"})
+    return PersonaCatalog(
+        personas=[persona],
+        approved_ids={"A02"},
+        registry={},
+    )
+
 
 
 def _request() -> ScenarioRequest:
