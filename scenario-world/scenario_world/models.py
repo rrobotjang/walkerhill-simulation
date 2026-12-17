@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -21,7 +21,8 @@ class Persona(BaseModel):
     p_id: str | None = None
     no: str | None = None
     display_id: str | None = None
-
+    name:str
+    description: Optional[str] =None
 
 class Product(BaseModel):
     model_config = ConfigDict(frozen=True)
