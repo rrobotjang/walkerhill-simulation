@@ -102,15 +102,20 @@ class PersonaCatalog:
         rows = library.get("personas") if isinstance(library, dict) else library
         if not isinstance(rows, list):
             raise ValueError("persona_library.json has no personas list")
+        
         personas = []
         for row in rows:
             pid = row.get("id")
             if not isinstance(pid, str):
                 continue
-            type_group = str(row.get("type_group") or row.get("type") or "미분류")
-            p_id, no, display_id = display_identity(pid, registry.get(pid))
-            personas.append(
-                
+
+            type_group = str(
+                row.get("type_group") or row.get("type") or "미분류"
+            )
+            p_id, no, display_id = display_identity(
+                pid, registry.get(pid)
+            )
+
             personas.append(
                 Persona(
                     id=pid,
@@ -121,7 +126,7 @@ class PersonaCatalog:
                     p_id=p_id,
                     no=no,
                     display_id=display_id,
-                    name=str(row.get("name") or row.get("display_name") or pid),
+                    name
                     description=(
                         str(row["description"])
                         if row.get("description") is not None
