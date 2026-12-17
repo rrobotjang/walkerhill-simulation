@@ -18,11 +18,11 @@ class Persona(BaseModel):
     sim: bool
     demo: bool
     source: str = "hillink/persona_library.json"
-    p_id: str | None = None
-    no: str | None = None
-    display_id: str | None = None
-    name:str
-    description: Optional[str] =None
+    p_id: Optional[str] = None
+    no: Optional[str] = None
+    display_id: Optional[str] = None
+    name: str
+    description: Optional[str] = None
 
 class Product(BaseModel):
     model_config = ConfigDict(frozen=True)
@@ -169,11 +169,11 @@ class SimulationRecord(BaseModel):
     status: Literal["running", "completed", "failed"]
     request: ScenarioRequest
     hillink_request: dict[str, Any]
-    hillink_response: dict[str, Any] | None = None
-    report_markdown: str | None = None
-    report_source: Literal["llm", "fallback"] | None = None
-    report_model: str | None = None
-    error: str | None = None
+    hillink_response: Optional[dict[str, Any]] = None
+    report_markdown: Optional[str] = None
+    report_source: Optional[Literal["llm", "fallback"]] = None
+    report_model: Optional[str] = None
+    error: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
@@ -196,7 +196,7 @@ class Interpretation(BaseModel):
     simulation_id: str
     generated_at: datetime
     source: Literal["llm", "fallback"]
-    model: str | None = None
+    model: Optional[str] = None
     language: Literal["ko", "en"]
     ontology_translation: bool
     summary: str
