@@ -126,7 +126,7 @@ class PersonaCatalog:
                     p_id=p_id,
                     no=no,
                     display_id=display_id,
-                    name
+                    name,
                     description=(
                         str(row["description"])
                         if row.get("description") is not None
