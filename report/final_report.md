@@ -1,47 +1,47 @@
 # 워커힐 SC-01~03 vs 그랜드 하얏트 RevPAR 리포트
 
-> generated: 2026-12-15 14:07:50
-> status: PROCEED_TO_HILLINK | drift: 2.24% | personas: 10
+> generated: 2026-12-16 12:52:55
+> status: PROCEED_TO_HILLINK | drift: 3.47% | personas: 10
 
 ## 1. Executive Summary
 
-검증된 10명 중 9명이 워커힐 예약을 선택해 최종 전환율은 90.0%입니다.
-총 예상 지출은 6,690,000원이며, 최종 액션 분포는 워커힐 예약 9명, 하얏트 예약 1명입니다.
+검증된 10명 중 5명이 워커힐 예약을 선택해 최종 전환율은 50.0%입니다.
+총 예상 지출은 7,100,000원이며, 최종 액션 분포는 워커힐 예약 5명, 하얏트 예약 5명입니다.
 
 ## 2. 클러스터 핵심지표
 
 | Cluster | Weight | Conv. | ADR (KRW) | RevPAR (KRW) | F&B |
 |---|---:|---:|---:|---:|---|
-| CLUSTER_1_FAMILY | 0.42 | 1.00 | 620,000 | 620,000 | THE_BUFFET |
-| CLUSTER_2_COUPLE_TREND | 0.29 | 0.67 | 640,000 | 426,667 | LE_PASSAGE_TOGO |
-| CLUSTER_3_VIP_PRIVATE | 0.29 | 1.00 | 706,000 | 706,000 | REBAR_LOUNGE |
+| CLUSTER_1_FAMILY | 0.42 | 0.50 | 707,500 | 353,750 | THE_BUFFET |
+| CLUSTER_2_COUPLE_TREND | 0.37 | 0.25 | 707,500 | 176,875 | LE_PASSAGE_TOGO |
+| CLUSTER_3_VIP_PRIVATE | 0.22 | 1.00 | 720,000 | 720,000 | REBAR_LOUNGE |
 
 ## 3. 페르소나 최종 판정
 
 | Persona | Cluster | Final action | Spend (KRW) | WTP (KRW) | Confidence | Reflection |
 |---|---|---|---:|---:|---:|---|
-| P-01 | CLUSTER_1_FAMILY | 워커힐 예약 | 620,000 | Unlimited | 0.85 | 3A selected Walkerhill due to crowding penalty (-1.1). 3B switched to Hyatt based on 'Winter on Ice' |
-| P-02 | CLUSTER_2_COUPLE_TREND | 워커힐 예약 | 620,000 | Unlimited | 0.85 | Both 3A and 3B consistently select Walkerhill due to strong venue affinity (Pizza Hill) and crowding |
-| P-03 | CLUSTER_1_FAMILY | 워커힐 예약 | 620,000 | Unlimited | 0.90 | Both 3A and 3B consistently select Walkerhill based on 'THE_BUFFET' affinity. Action is validated. |
-| P-04 | CLUSTER_2_COUPLE_TREND | 하얏트 예약 | 650,000 | Unlimited | 0.85 | Both 3A and 3B consistently select Hyatt due to the symbolic value of 'Winter on Ice' for the Couple |
-| P-05 | CLUSTER_3_VIP_PRIVATE | 워커힐 예약 | 650,000 | Unlimited | 0.95 | Both 3A and 3B consistently select Walkerhill due to high crowding penalty (-1.6) and nature prefere |
-| P-06 | CLUSTER_3_VIP_PRIVATE | 워커힐 예약 | 720,000 | Unlimited | 0.85 | Both 3A and 3B consistently select Walkerhill to avoid Hyatt's congestion and prioritize private lux |
-| P-07 | CLUSTER_2_COUPLE_TREND | 워커힐 예약 | 650,000 | Unlimited | 0.85 | Both 3A and 3B consistently select Walkerhill due to SKYARD preference and severe crowding penalty ( |
-| P-08 | CLUSTER_3_VIP_PRIVATE | 워커힐 예약 | 720,000 | Unlimited | 0.85 | 3A selected Hyatt based on brand reliability. 3B switched to Walkerhill citing privacy and crowding  |
-| P-09 | CLUSTER_3_VIP_PRIVATE | 워커힐 예약 | 720,000 | Unlimited | 0.85 | Both 3A and 3B consistently select Walkerhill due to extreme crowding penalty (-2.5). Action is vali |
-| P-10 | CLUSTER_3_VIP_PRIVATE | 워커힐 예약 | 720,000 | Unlimited | 0.85 | Both 3A and 3B consistently select Walkerhill due to extreme crowding penalty (-2.5). Action is vali |
+| P-01 | CLUSTER_3_VIP_PRIVATE | 워커힐 예약 | 720,000 | Unlimited | 0.68 | deterministic treatment merge; control=ACTION_BOOK_HYATT; treatment=ACTION_BOOK_WALKERHILL |
+| P-02 | CLUSTER_2_COUPLE_TREND | 하얏트 예약 | 780,000 | Unlimited | 0.58 | deterministic treatment merge; control=ACTION_BOOK_HYATT; treatment=ACTION_BOOK_HYATT |
+| P-03 | CLUSTER_1_FAMILY | 워커힐 예약 | 620,000 | Unlimited | 0.71 | deterministic treatment merge; control=ACTION_BOOK_HYATT; treatment=ACTION_BOOK_WALKERHILL |
+| P-04 | CLUSTER_1_FAMILY | 워커힐 예약 | 650,000 | Unlimited | 0.66 | deterministic treatment merge; control=ACTION_BOOK_HYATT; treatment=ACTION_BOOK_WALKERHILL |
+| P-05 | CLUSTER_1_FAMILY | 하얏트 예약 | 780,000 | Unlimited | 0.63 | deterministic treatment merge; control=ACTION_BOOK_HYATT; treatment=ACTION_BOOK_HYATT |
+| P-06 | CLUSTER_2_COUPLE_TREND | 워커힐 예약 | 620,000 | Unlimited | 0.54 | deterministic treatment merge; control=ACTION_BOOK_HYATT; treatment=ACTION_BOOK_WALKERHILL |
+| P-07 | CLUSTER_1_FAMILY | 하얏트 예약 | 780,000 | Unlimited | 0.72 | deterministic treatment merge; control=ACTION_BOOK_HYATT; treatment=ACTION_BOOK_HYATT |
+| P-08 | CLUSTER_2_COUPLE_TREND | 하얏트 예약 | 650,000 | Unlimited | 0.58 | deterministic treatment merge; control=ACTION_BOOK_HYATT; treatment=ACTION_BOOK_HYATT |
+| P-09 | CLUSTER_2_COUPLE_TREND | 하얏트 예약 | 780,000 | Unlimited | 0.63 | deterministic treatment merge; control=ACTION_BOOK_HYATT; treatment=ACTION_BOOK_HYATT |
+| P-10 | CLUSTER_3_VIP_PRIVATE | 워커힐 예약 | 720,000 | Unlimited | 0.71 | deterministic treatment merge; control=ACTION_BOOK_HYATT; treatment=ACTION_BOOK_WALKERHILL |
 
 ## 4. 대조군/실험군 원천 로그
 
 | Arm | Personas | Walkerhill | Hyatt | F&B | Churn | Spend (KRW) |
 |---|---:|---:|---:|---:|---:|---:|
-| Control (GHS) | 10 | 8 | 2 | 0 | 0 | 6,800,000 |
-| Treatment (WH) | 10 | 8 | 2 | 0 | 0 | 6,720,000 |
+| Control (GHS) | 10 | 0 | 10 | 0 | 0 | 7,800,000 |
+| Treatment (WH) | 10 | 5 | 5 | 0 | 0 | 7,100,000 |
 
 ## 5. 핵심 인사이트
 
-- 전환율이 가장 높은 클러스터는 CLUSTER_1_FAMILY (1.00)입니다.
-- RevPAR 기여가 가장 큰 클러스터는 CLUSTER_3_VIP_PRIVATE (706,000원)입니다.
+- 전환율이 가장 높은 클러스터는 CLUSTER_3_VIP_PRIVATE (1.00)입니다.
+- RevPAR 기여가 가장 큰 클러스터는 CLUSTER_3_VIP_PRIVATE (720,000원)입니다.
 - 모든 페르소나의 WTP가 Unlimited sentinel로 설정되어 상한 기반 가격 제약은 적용되지 않았습니다.
 
 ## 6. 데이터 주의사항
@@ -53,4 +53,3 @@
 ## 7. 결론
 
 가격 상한과 클러스터별 전환율을 함께 관리하고, F&B 투고 수요와 VIP 프라이빗 라운지 수요를 분리해 운영하는 것이 핵심입니다.
-
