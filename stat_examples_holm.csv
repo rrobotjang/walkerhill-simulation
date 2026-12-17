@@ -1,0 +1,4 @@
+﻿original_order,scenario,p_value,rank,raw_holm,adjusted_p
+1,A,0.01,1,0.03,0.03
+3,C,0.03,2,0.06,0.06
+2,B,0.04,3,0.04,0.06

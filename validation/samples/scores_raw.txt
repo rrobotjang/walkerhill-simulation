@@ -1,0 +1,14 @@
+{"agentid": "luxbar466", "skuscores": {"WH-S01-ROOMMEAL-001": 0.35, "WH-S01-ROOMMEAL-002": 0.55, "WH-S01-LUXBAR-001": 0.92, "WH-S01-ROOMMEAL-003": 0.42}}
+{"agentid":"fb112","skuscores":{"WH-S01-ROOMMEAL-001":0.20,"WH-S01-ROOMMEAL-002":0.85,"WH-S01-LUXBAR-001":0.30,"WH-S01-ROOM_MEAL-003":0.25}}
+{"agentid": "liquordiscount688", "skuscores": {"WH-S01-ROOMMEAL-001": 0.35, "WH-S01-ROOMMEAL-002": 0.30, "WH-S01-LUXBAR-001": 0.85, "WH-S01-ROOMMEAL-003": 0.40}}
+r ,{"agentid": "roommeal813", "skuscores": {"WH-S01-ROOMMEAL-001": 0.45, "WH-S01-ROOMMEAL-002": 0.72, "WH-S01-LUXBAR-001": 0.40, "WH-S01-ROOMMEAL-003": 0.15}}
+{"agentid": "whs01luxbar001305", "skuscores": {"WH-S01-ROOMMEAL-001": 0.00, "WH-S01-ROOMMEAL-002": 0.70, "WH-S01-LUXBAR-001": 0.85, "WH-S01-ROOMMEAL-003": 0.00}}
+{
+"agentid": "whs01roommeal003_107",
+"sku_scores": {
+"WH-S01-ROOM_MEAL-001": 0.85,
+"WH-S01-ROOM_MEAL-002": 0.95,
+"WH-S01-LUX_BAR-001": 0.60,
+"WH-S01-ROOM_MEAL-003": 0.10
+}
+}
