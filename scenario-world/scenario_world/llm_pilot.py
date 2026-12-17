@@ -415,6 +415,7 @@ async def _run_autonomy_persona_plan(
     react_trace: list[dict[str, Any]] = []
     blocked_actions: list[dict[str, Any]] = []
     spent_krw = 0
+    replay_event_stream: list[dict[str, Any]] = []
     summary_note = ""
     completed = False
 
@@ -531,6 +532,12 @@ async def _run_autonomy_persona_plan(
                 charge: int | dict[str, Any] = (
                     {"krw": amount, "status": "LLM estimate"} if amount else 0
                 )
+                state_before = {
+                "location": visited[-1] if visited else "UNKNOWN",
+                "current_time": current_time,
+                "spent_krw": spent_krw,
+                "visited_venues": list(visited),
+                }
                 log.append(
                     {
                         "t": time_value,
@@ -547,6 +554,31 @@ async def _run_autonomy_persona_plan(
                 current_time = time_value
                 visited.append(location)
                 spent_krw += amount
+                state_after = {
+                "location": location,
+                "current_time": current_time,
+                "spent_krw": spent_krw,
+                "visited_venues": list(visited),
+                }
+                replay_event_stream.append(
+                {
+                    "event_id": f"EVT_{request.mode}_{persona_id}_{turn:03d}",
+                    "round": turn,
+                    "timestamp": time_value,
+                    "mode": request.mode,
+                    "trigger": action_type,
+                    "state_snapshot_before": state_before,
+                    "state_snapshot_after": state_after,
+                    "api_call_record": {
+                        "llm_raw_response": json.dumps(
+                            step,
+                            ensure_ascii=False,
+                        ),
+                        "model": result.model,
+                    },
+                    "invariant_check_result": "RECORDED",
+                 }
+                )
                 observation = {
                     "recorded": True,
                     "venue_id": location,
@@ -584,6 +616,7 @@ async def _run_autonomy_persona_plan(
         },
         "react_trace": react_trace,
         "blocked_actions": blocked_actions,
+        "replay_event_stream": replay_event_stream,
     }
 
 
