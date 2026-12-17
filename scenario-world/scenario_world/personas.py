@@ -110,6 +110,8 @@ class PersonaCatalog:
             type_group = str(row.get("type_group") or row.get("type") or "미분류")
             p_id, no, display_id = display_identity(pid, registry.get(pid))
             personas.append(
+                
+            personas.append(
                 Persona(
                     id=pid,
                     type_group=type_group,
@@ -119,8 +121,15 @@ class PersonaCatalog:
                     p_id=p_id,
                     no=no,
                     display_id=display_id,
+                    name=str(row.get("name") or row.get("display_name") or pid),
+                    description=(
+                        str(row["description"])
+                        if row.get("description") is not None
+                        else None
+                    ),
                 )
             )
+
         return cls(personas=personas, approved_ids=approved, registry=registry)
 
     def default_simulation_ids(self) -> list[str]:
