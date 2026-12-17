@@ -119,12 +119,28 @@ def replay_scenario(document: dict[str, Any]) -> dict[str, Any]:
         try:
             timestamp = datetime.fromisoformat(timestamp_text)
         except ValueError as exc:
-            raise ValueError(f"{event_id}: invalid timestamp {timestamp_text!r}") from exc
+            # ReAct currently records local time as HH:MM.
+            # Use a fixed synthetic date because replay checks time-of-day,
+            # travel duration, and ordering, not the actual calendar date.
+            try:
+                if len(timestamp_text) != 5 or timestamp_text[2] != ":":
+                    raise ValueError("expected HH:MM")
+                _parse_clock(timestamp_text)
+                hour, minute = map(int, timestamp_text.split(":"))
+                timestamp = datetime(2000, 1, 1, hour, minute)
+            except (ValueError, TypeError):
+                raise ValueError(
+                    f"{event_id}: invalid timestamp {timestamp_text!r}; "
+                    "expected ISO 8601 or HH:MM"
+                ) from exc
         mode_timestamps.setdefault(mode, []).append(timestamp)
 
         response = _parse_raw_response(event)
         target = _decision_venue(response)
-        spend = response.get("spend_krw", response.get("spend"))
+        spend = response.get(
+            "spend_krw",
+            response.get("spend", response.get("amount_krw")),
+        )
         if isinstance(spend, bool) or not isinstance(spend, int) or spend < 0:
             raise ValueError(f"{event_id}: spend must be a non-negative integer")
         if target is None:
