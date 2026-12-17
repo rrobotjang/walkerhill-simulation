@@ -152,39 +152,53 @@ def replay_scenario(document: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(f"{event_id}: state snapshots must be objects")
 
         checks: dict[str, dict[str, Any]] = {}
+        
         budget_before = before.get("budget_krw")
         budget_after = after.get("budget_krw")
-        if isinstance(budget_before, int) and not isinstance(budget_before, bool):
-            if spend is None:
-                checks["budget"] = {
-                    "status": "not_checked",
-                    "reason": "spend amount is missing from source event",
-                }
-            
-            elif (
-                isinstance(budget_before, int)
-                and not isinstance(budget_before, bool)
-            ):
-                if spend > budget_before:
-                    checks["budget"] = {
-                        "status": "failed",
-                        "available_krw": budget_before,
-                        "spend_krw": spend,
-                    }
-                else:
-                    expected_remaining = budget_before - spend
-                    budget_matches = (
-                        budget_after is None
-                        or budget_after == expected_remaining
-                    )
-            
-                    checks["budget"] = {
-                        "status": "passed" if budget_matches else "failed",
-                        "available_krw": budget_before,
-                        "spend_krw": spend,
-                        "expected_remaining_krw": expected_remaining,
-                        "reported_remaining_krw": budget_after,
-                    }
+        
+        if (
+            spend is None
+            or not isinstance(budget_before, int)
+            or isinstance(budget_before, bool)
+        ):
+            reason = (
+                "spend amount is missing from source event"
+                if spend is None
+                else "no before-budget snapshot"
+            )
+        
+            checks["budget"] = {
+                "status": "not_checked",
+                "reason": reason,
+            }
+        
+        elif spend > budget_before:
+            checks["budget"] = {
+                "status": "failed",
+                "available_krw": budget_before,
+                "spend_krw": spend,
+            }
+        
+        else:
+            expected_remaining = budget_before - spend
+        
+            budget_matches = (
+                budget_after is None
+                or (
+                    isinstance(budget_after, int)
+                    and not isinstance(budget_after, bool)
+                    and budget_after == expected_remaining
+                )
+            )
+        
+            checks["budget"] = {
+                "status": "passed" if budget_matches else "failed",
+                "available_krw": budget_before,
+                "spend_krw": spend,
+                "expected_remaining_krw": expected_remaining,
+                "reported_remaining_krw": budget_after,
+            }
+
             
             else:
                 checks["budget"] = {
