@@ -200,11 +200,11 @@ def replay_scenario(document: dict[str, Any]) -> dict[str, Any]:
             }
 
             
-            else:
-                checks["budget"] = {
-                    "status": "not_checked",
-                    "reason": "no before-budget snapshot",
-                }
+            #else:
+             #   checks["budget"] = {
+              #      "status": "not_checked",
+               #     "reason": "no before-budget snapshot",
+                #}
 
         reported_location = after.get("location")
         canonical_reported_location = (
