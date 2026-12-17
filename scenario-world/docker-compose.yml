@@ -1,0 +1,27 @@
+services:
+  scenario-world:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: scenario-world
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8770}:8770"
+    env_file:
+      - .env
+    environment:
+      PORT: "8770"
+      SCENARIO_WORLD_DB: /app/data/scenario_world.sqlite3
+    volumes:
+      - scenario_world_data:/app/data
+      # 로컬에 HILLINK 페르소나 데이터 파일이 있다면 아래 주석 해제 후 경로 지정
+      # - ./persona_data:/app/persona_data:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8770/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  scenario_world_data:
