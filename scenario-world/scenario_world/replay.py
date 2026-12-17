@@ -83,16 +83,6 @@ def _parse_raw_response(event: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(response, dict):
         raise ValueError(f"{event.get('event_id', '<unknown>')}: response must be a JSON object")
     return response
-    
-print("=== REPLAY INPUT DIAGNOSTIC ===")
-print("Root type:", type(document).__name__)
-
-if isinstance(document, dict):
-    metadata = document.get("simulation_metadata")
-    print("Metadata type:", type(metadata).__name__)
-    print("Metadata value:", repr(metadata))
-else:
-    print("Replay input is not a dictionary")
 
 def replay_scenario(document: dict[str, Any]) -> dict[str, Any]:
     metadata = document.get("simulation_metadata")
@@ -283,17 +273,37 @@ def replay_scenario(document: dict[str, Any]) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Replay recorded Walkerhill scenario events.")
-    parser.add_argument("scenario_json", type=Path, help="path to the scenario JSON file")
+    parser = argparse.ArgumentParser(
+        description="Replay recorded Walkerhill scenario events."
+    )
+    parser.add_argument("scenario_json", type=Path)
     args = parser.parse_args(argv)
+
     try:
-        document = json.loads(args.scenario_json.read_text(encoding="utf-8"))
+        document = json.loads(
+            args.scenario_json.read_text(encoding="utf-8")
+        )
+
         if not isinstance(document, dict):
             raise ValueError("scenario JSON root must be an object")
+
+        # 여기부터 디버그 코드
+        print("=== REPLAY INPUT DIAGNOSTIC ===")
+        print("Root type:", type(document).__name__)
+
+        metadata = document.get("simulation_metadata")
+        print("Metadata type:", type(metadata).__name__)
+        print("Metadata value:", repr(metadata))
+        print("Event stream type:",
+              type(document.get("replay_event_stream")).__name__)
+
+        # 실제 Replay 실행
         result = replay_scenario(document)
+
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"scenario replay failed: {exc}", file=sys.stderr)
         return 2
+
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 1 if result["status"] == "failed" else 0
 
