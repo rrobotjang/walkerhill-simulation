@@ -103,6 +103,7 @@ class PersonaCatalog:
         if not isinstance(rows, list):
             raise ValueError("persona_library.json has no personas list")
         
+        
         personas = []
         for row in rows:
             pid = row.get("id")
@@ -112,30 +113,39 @@ class PersonaCatalog:
             type_group = str(
                 row.get("type_group") or row.get("type") or "미분류"
             )
+
             p_id, no, display_id = display_identity(
                 pid, registry.get(pid)
             )
 
-            personas.append(
-                Persona(
-                    id=pid,
-                    type_group=type_group,
-                    ontology_type=ontology_type_for(type_group),
-                    sim=bool((row.get("status") or {}).get("sim")),
-                    demo=pid in approved,
-                    p_id=p_id,
-                    no=no,
-                    display_id=display_id,
-                    name,
-                    description=(
-                        str(row["description"])
-                        if row.get("description") is not None
-                        else None
-                    ),
+            persona = Persona(
+                id=pid,
+                type_group=type_group,
+                ontology_type=ontology_type_for(type_group),
+                sim=bool((row.get("status") or {}).get("sim")),
+                demo=pid in approved,
+                p_id=p_id,
+                no=no,
+                display_id=display_id,
+                name=str(
+                    row.get("name")
+                    or row.get("display_name")
+                    or pid
+                ),
+                description=(
+                    str(row["description"])
+                    if row.get("description") is not None
+                    else None
                 ),
             )
 
-        return cls(personas=personas, approved_ids=approved, registry=registry)
+            personas.append(persona)
+
+        return cls(
+            personas=personas,
+            approved_ids=approved,
+            registry=registry,
+        )
 
     def default_simulation_ids(self) -> list[str]:
         preferred = ["A02", "A04", "A05"]
