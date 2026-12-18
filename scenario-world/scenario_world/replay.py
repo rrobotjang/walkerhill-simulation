@@ -46,6 +46,24 @@ def _decision_venue(response: dict[str, Any]) -> str | None:
             return "LUX_BAR"
     return None
 
+def _event_action(response: dict[str, Any]) -> str:
+    value = response.get("decision", response.get("action", ""))
+    if not isinstance(value, str):
+        return ""
+    return value.strip().lower()
+
+
+def _checkin_location(response: dict[str, Any]) -> str | None:
+    value = response.get("location")
+    if not isinstance(value, str):
+        return None
+
+    normalized = value.strip().upper().replace(" ", "_").replace("-", "_")
+
+    if normalized in {"HOTEL_GATE", "HOTEL_ENTRANCE"}:
+        return normalized
+
+    return None
 
 def _parse_clock(value: str) -> int:
     hour_text, minute_text = value.split(":", maxsplit=1)
@@ -150,8 +168,54 @@ def replay_scenario(document: dict[str, Any]) -> dict[str, Any]:
         after = event.get("state_snapshot_after")
         if not isinstance(before, dict) or not isinstance(after, dict):
             raise ValueError(f"{event_id}: state snapshots must be objects")
-
+        
         checks: dict[str, dict[str, Any]] = {}
+        
+        # Check-in is a hotel-state transition, not an F&B visit.
+        if _event_action(response) in {"checkin", "check_in", "check-in"}:
+            checkin_location = _checkin_location(response)
+        
+            if checkin_location is None:
+                raise ValueError(
+                    f"{event_id}: checkin response does not identify a supported hotel location"
+                )
+        
+            reported_location = after.get("location")
+            location_matches = (
+                isinstance(reported_location, str)
+                and reported_location.strip().upper().replace(" ", "_").replace("-", "_")
+                == checkin_location
+            )
+        
+            checks["destination"] = {
+                "status": "passed" if location_matches else "failed",
+                "action": "checkin",
+                "expected_location": checkin_location,
+                "reported_location": reported_location,
+            }
+        
+            replayed.append(
+                {
+                    "event_id": event_id,
+                    "round": event.get("round"),
+                    "mode": mode,
+                    "timestamp": timestamp_text,
+                    "trigger": event.get("trigger"),
+                    "action": "checkin",
+                    "target_outlet": None,
+                    "location": checkin_location,
+                    "spend_krw": spend,
+                    "checks": checks,
+                    "recorded_invariant_claim": event.get("invariant_check_result"),
+                }
+            )
+            continue
+        
+        if target is None:
+            raise ValueError(
+                f"{event_id}: response does not identify a supported venue"
+            )
+
         
         budget_before = before.get("budget_krw")
         budget_after = after.get("budget_krw")
