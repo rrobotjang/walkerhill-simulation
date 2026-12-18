@@ -543,6 +543,12 @@ def _autonomy_branch(
             "event_id": event.event_id,
         }
         plans[event.persona_id]["scenes"].append(scene)
+        
+    return {
+            "plans": plans,
+            "visits": visits,
+            "adapter_issues": issues,
+        }    
 
 async def _estimate_autonomy_branch(
     response: dict[str, Any],
