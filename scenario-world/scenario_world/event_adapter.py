@@ -148,6 +148,9 @@ def autonomy_branch_to_events(
                         if action.get("source") is not None else None
                     ),
                     raw_index=index,
+                    metadata={
+                        "label": action.get("label"),
+                    },
                 )
             except Exception as exc:
                 issues.append({
