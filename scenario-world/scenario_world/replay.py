@@ -31,7 +31,9 @@ def _canonical_origin(value: Any) -> str | None:
 
 
 def _decision_venue(response: dict[str, Any]) -> str | None:
-    for key in ("target_outlet", "target", "decision"):
+    # Resolve the destination independently from the action type.
+    # WINE_FAIR is an action; FOREST_PARK is its destination.
+    for key in ("target_outlet", "target", "location", "decision"):
         value = response.get(key)
         if not isinstance(value, str):
             continue
@@ -161,9 +163,6 @@ def replay_scenario(document: dict[str, Any]) -> dict[str, Any]:
             raise ValueError(
                 f"{event_id}: spend must be a non-negative integer or None"
             )
-        if target is None:
-            raise ValueError(f"{event_id}: response does not identify a supported venue")
-
         before = event.get("state_snapshot_before")
         after = event.get("state_snapshot_after")
         if not isinstance(before, dict) or not isinstance(after, dict):
