@@ -10,6 +10,7 @@ from .config import Settings
 from .graph import FNB_VENUES
 from .llm import LLMClient, LLMError
 from .models import AutonomyRequest, ScenarioRequest
+from .event_adapter import autonomy_branch_to_events
 from .personas import PersonaCatalog
 
 CATALOG_PATH = Path(__file__).parent / "data" / "hillink_official_menu_catalog.json"
@@ -125,6 +126,13 @@ def _visits(
         ontology_type = persona.ontology_type if persona is not None else "미분류"
         persona_type_group = persona.type_group if persona is not None else "미분류"
         for index, scene in enumerate(plan["scenes"]):
+            raw_index = scene.get("raw_index")
+            if (
+                not isinstance(raw_index, int)
+                or isinstance(raw_index, bool)
+                or raw_index < 0
+            ):
+                raw_index = index
             if not isinstance(scene, dict):
                 continue
         
@@ -142,7 +150,7 @@ def _visits(
             time = _scene_time(scene)
             menu_reason = special_reason or "NO_OFFICIAL_HANDOVER_MENU"
             row = {
-                "visit_key": f"{persona_id}:v{index}",
+                "visit_key": f"{persona_id}:v{raw_index}",
                 "persona_id": persona_id,
                 "ontology_type": ontology_type,
                 "persona_type_group": persona_type_group,
@@ -494,48 +502,28 @@ async def estimate_sales_volume(
 def _autonomy_branch(
     response: dict[str, Any], persona_ids: list[str], branch: str
 ) -> dict[str, Any]:
-    rows = response.get(branch)
-    if not isinstance(rows, dict):
-        return {"plans": {}, "visits": {}}
-    current_personas = response.get("personas")
-    current_personas = current_personas if isinstance(current_personas, dict) else {}
+    canonical_branch = "current" if branch == "personas" else branch
+
+    events, issues = autonomy_branch_to_events(
+        response,
+        persona_ids,
+        branch=canonical_branch,
+    )
+
     plans: dict[str, Any] = {}
     visits: dict[str, Any] = {}
+
     for persona_id in persona_ids:
-        row = rows.get(persona_id)
-        if not isinstance(row, dict):
-            continue
-        actions = row.get("log")
-        actions = actions if isinstance(actions, list) else []
-        plans[persona_id] = {
-            "scenes": [
-                {
-                    "time": action.get("t"),
-                    "venue_id": action.get("loc"),
-                    "domain": action.get("domain"),
-                    "label": action.get("label"),
-                    "action_amount_krw": _action_amount_krw(action),
-                    "action_source": action.get("source"),
-                }
-                for action in actions
-                if isinstance(action, dict)
-            ]
-        }
-        current = current_personas.get(persona_id)
-        current_visit = current.get("visit") if isinstance(current, dict) else None
-        visit = row.get("visit") if branch == "personas" else current_visit
-        visits[persona_id] = visit if isinstance(visit, dict) else {}
-    return {"plans": plans, "visits": visits}
+        plans[persona_id] = {"scenes": []}
+
     for event in events:
-        original_label = event.metadata.get("label") or event.action
-    
         scene = {
             "time": event.start_time,
             "end_time": event.end_time,
             "venue_id": event.venue_id,
             "domain": event.domain,
-            "label": original_label,
-            "action_label": original_label,
+            "label": event.action,
+            "action_label": event.action,
             "action_amount_krw": event.amount.value_krw,
             "action_source": event.source,
             "amount_status": event.amount.status,
@@ -549,6 +537,52 @@ def _autonomy_branch(
             "visits": visits,
             "adapter_issues": issues,
         }    
+
+    rows = response.get(canonical_branch)
+    rows = rows if isinstance(rows, dict) else {}
+
+    current_personas = response.get("personas")
+    current_personas = (
+        current_personas if isinstance(current_personas, dict) else {}
+    )
+
+    for persona_id in persona_ids:
+        row = rows.get(persona_id)
+        current = current_personas.get(persona_id)
+
+        current_visit = (
+            current.get("visit") if isinstance(current, dict) else None
+        )
+        visit = (
+            row.get("visit")
+            if canonical_branch == "current" and isinstance(row, dict)
+            else current_visit
+        )
+        visits[persona_id] = visit if isinstance(visit, dict) else {}
+        for event in events:
+            original_label = event.metadata.get("label") or event.action
+
+            scene = {
+                "time": event.start_time,
+                "end_time": event.end_time,
+                "venue_id": event.venue_id,
+                "domain": event.domain,
+                "label": original_label,
+                "action_label": original_label,
+                "action_amount_krw": event.amount.value_krw,
+                "action_source": event.source,
+                "amount_status": event.amount.status,
+                "raw_index": event.raw_index,
+                "event_id": event.event_id,
+            }
+
+            plans[event.persona_id]["scenes"].append(scene)
+
+        return {
+            "plans": plans,
+            "visits": visits,
+            "adapter_issues": issues,
+        }
 
 async def _estimate_autonomy_branch(
     response: dict[str, Any],
