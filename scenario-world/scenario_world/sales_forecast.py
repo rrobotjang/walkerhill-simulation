@@ -127,6 +127,14 @@ def _visits(
         for index, scene in enumerate(plan["scenes"]):
             if not isinstance(scene, dict):
                 continue
+        
+            raw_index = scene.get("raw_index")
+            if (
+                not isinstance(raw_index, int)
+                or isinstance(raw_index, bool)
+                or raw_index < 0
+            ):
+                raw_index = index
             venue_id, special_reason = _venue_for_scene(scene)
             if venue_id not in known_venues:
                 if not include_food_domains or scene.get("domain") not in FOOD_DOMAINS:
