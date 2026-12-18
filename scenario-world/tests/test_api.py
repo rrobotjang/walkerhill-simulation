@@ -124,7 +124,7 @@ def test_autonomy_meta_and_run_with_fixture(settings, fixture_client):
     assert forecast["baseline"]["status"] == "no_supported_visits"
 
 
-def test_autonomy_llm_react_preserves_intervention_comparison(settings, fixture_client):
+def test_autonomy_llm_react_preserves_intervention_comparison(settings, fixture_client, monkeypatch):
     class FakeAutonomyLLM(LLMClient):
         def __init__(self, cfg):
             super().__init__(cfg)
@@ -194,6 +194,16 @@ def test_autonomy_llm_react_preserves_intervention_comparison(settings, fixture_
         "Pizza Hill is fully booked during this time."
     )
     assert result["baseline"]["A02"]["log"][0]["loc"] == "PIZZA_HILL"
+
+    # Replay branches must remain independent.
+    assert result["replay"]["current"]["status"] == "not_available"
+
+    baseline_native_events = result["baseline"]["A02"]["replay_event_stream"]
+    baseline_replay = result["replay"]["baseline"]
+    assert baseline_replay["events_in_stream"] == len(baseline_native_events)
+    assert {event["event_id"] for event in baseline_replay["events"]} == {
+        event["event_id"] for event in baseline_native_events
+    }
     assert result["compare"]["A02"]["cls"] == "기존 행동 취소"
     assert result["compare"]["A02"]["cancelled"] == [["visit_and_spend", "PIZZA_HILL"]]
     forecast = result["sales_forecast"]
@@ -222,6 +232,34 @@ def test_autonomy_llm_react_preserves_intervention_comparison(settings, fixture_
         "pizzahill_full",
     }
 
+
+
+    # Replay failure must not break Autonomy or Sales Forecast.
+    def fail_replay(document):
+        raise RuntimeError("simulated replay failure")
+
+    monkeypatch.setattr("scenario_world.service.replay_scenario", fail_replay)
+
+    failure_response = TestClient(app).post(
+        "/v1/autonomy",
+        json={
+            "persona_ids": ["A02"],
+            "mode": "one",
+            "engine": "llm_react",
+            "prompt": "Choose a dinner venue based on the persona and graph.",
+            "intervention": "pizzahill_full",
+            "compare": True,
+            "seed": 12,
+        },
+    )
+
+    assert failure_response.status_code == 200, failure_response.text
+    failure_result = failure_response.json()
+    assert "A02" in failure_result["personas"]
+    assert "sales_forecast" in failure_result
+    assert failure_result["replay"]["current"]["status"] == "not_available"
+    assert failure_result["replay"]["baseline"]["status"] == "error"
+    assert "simulated replay failure" in failure_result["replay"]["baseline"]["error"]
 
 def test_autonomy_llm_react_resolves_dining_graph_alias(settings, fixture_client):
     class DiningAliasLLM(LLMClient):

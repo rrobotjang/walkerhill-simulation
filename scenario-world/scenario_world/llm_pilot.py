@@ -687,6 +687,7 @@ async def run_autonomy_llm_react(
         baseline_results[persona_id] = {
             "log": baseline["log"],
             "summary": baseline["summary"],
+            "replay_event_stream": baseline["replay_event_stream"],
         }
         traces[persona_id]["baseline"] = baseline["react_trace"]
         before = {(row["act"], row["loc"]) for row in baseline["log"]}

@@ -21,6 +21,8 @@ from .models import (
 from .personas import PersonaCatalog
 from .products import get_runnable_product
 from .report import generate_report
+from .replay_adapter import convert_autonomy_to_replay
+from .replay import replay_scenario
 from .sales_forecast import (
     estimate_autonomy_sales_volume,
     estimate_sales_volume,
@@ -185,7 +187,58 @@ class ScenarioService:
             self.settings,
             self.llm,
         )
-        return reconcile_autonomy_forecast(response, response["sales_forecast"])
+        reconciled = reconcile_autonomy_forecast(
+            response,
+            response["sales_forecast"],
+        )
+
+        if request.engine != "llm_react":
+            reconciled["replay"] = {
+                "status": "not_available",
+                "reason": "Replay event streams are emitted by the llm_react engine.",
+            }
+            return reconciled
+
+        replay_results: dict[str, Any] = {}
+
+        for branch in ("current", "baseline"):
+            branch_personas = (
+                reconciled.get("personas")
+                if branch == "current"
+                else reconciled.get("baseline")
+            )
+
+            has_events = (
+                isinstance(branch_personas, dict)
+                and any(
+                    isinstance(persona, dict)
+                    and isinstance(persona.get("replay_event_stream"), list)
+                    and len(persona["replay_event_stream"]) > 0
+                    for persona in branch_personas.values()
+                )
+            )
+
+            if not has_events:
+                replay_results[branch] = {
+                    "status": "not_available",
+                    "reason": f"No Replay events found for branch={branch!r}.",
+                }
+                continue
+
+            try:
+                replay_document = convert_autonomy_to_replay(
+                    reconciled,
+                    branch=branch,
+                )
+                replay_results[branch] = replay_scenario(replay_document)
+            except Exception as exc:
+                replay_results[branch] = {
+                    "status": "error",
+                    "error": f"{type(exc).__name__}: {exc}",
+                }
+
+        reconciled["replay"] = replay_results
+        return reconciled
 
     def get(self, simulation_id: str) -> SimulationRecord | None:
         return self.store.get_simulation(simulation_id)

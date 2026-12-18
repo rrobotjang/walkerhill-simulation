@@ -1,140 +1,108 @@
-
 from __future__ import annotations
 
 import argparse
 import json
-from datetime import date, datetime
+from copy import deepcopy
+from datetime import datetime, time
 from pathlib import Path
 from typing import Any
 
 
+def _event_sort_key(event: dict[str, Any]) -> tuple[int, Any]:
+    timestamp = event.get("timestamp")
+
+    if not isinstance(timestamp, str):
+        raise ValueError(
+            f"Invalid event timestamp: {event.get('event_id')}"
+        )
+
+    try:
+        return (0, datetime.fromisoformat(timestamp.replace("Z", "+00:00")))
+    except ValueError:
+        pass
+
+    try:
+        return (1, time.fromisoformat(timestamp))
+    except ValueError as exc:
+        raise ValueError(
+            f"Unsupported timestamp {timestamp!r} "
+            f"in event {event.get('event_id')}"
+        ) from exc
+
+
 def convert_autonomy_to_replay(
     document: dict[str, Any],
-    scenario_date: str | None = None,
+    branch: str = "current",
 ) -> dict[str, Any]:
+    """Convert native Autonomy event streams into a Replay document.
 
+    Current and baseline are separate executions and must be replayed
+    independently.
+    """
     if not isinstance(document, dict):
         raise ValueError("Autonomy document must be an object")
 
-    meta = document.get("meta")
-    run = document.get("run")
+    if branch not in {"current", "baseline"}:
+        raise ValueError("branch must be 'current' or 'baseline'")
 
-    if not isinstance(meta, dict):
-        raise ValueError("Autonomy meta must be an object")
+    engine = document.get("engine")
+    if not isinstance(engine, dict):
+        raise ValueError("Autonomy engine must be an object")
 
-    if not isinstance(run, dict):
-        raise ValueError("Autonomy run must be an object")
-
-    personas = run.get("personas")
+    if branch == "current":
+        personas = document.get("personas")
+    else:
+        personas = document.get("baseline")
 
     if not isinstance(personas, dict):
-        raise ValueError("run.personas must be an object")
-
-    # 날짜를 추측하지 않는다.
-    if scenario_date is None:
-        raise ValueError(
-            "Scenario date is required. Supply --date YYYY-MM-DD"
-        )
-
-    parsed_date = date.fromisoformat(scenario_date)
+        raise ValueError(f"Autonomy {branch} personas must be an object")
 
     events: list[dict[str, Any]] = []
 
     for persona_id, persona in personas.items():
-
         if not isinstance(persona, dict):
             continue
 
-        log = persona.get("log")
-
-        if not isinstance(log, list):
+        stream = persona.get("replay_event_stream")
+        if not isinstance(stream, list):
             continue
 
-        previous_location = "UNKNOWN"
-
-        for index, item in enumerate(log, start=1):
-
-            if not isinstance(item, dict):
+        for event in stream:
+            if not isinstance(event, dict):
                 continue
 
-            start_time = item.get("t")
-            end_time = item.get("e")
-            action = item.get("act")
-            location = item.get("loc")
+            required = (
+                "event_id",
+                "timestamp",
+                "mode",
+                "state_snapshot_before",
+                "state_snapshot_after",
+                "api_call_record",
+            )
+            missing = [key for key in required if key not in event]
 
-            if not all(
-                isinstance(value, str) and value
-                for value in (start_time, end_time, action, location)
-            ):
-                continue
-
-            # 시간 형식 검증
-            try:
-                start_dt = datetime.fromisoformat(
-                    f"{parsed_date.isoformat()}T{start_time}:00+09:00"
-                )
-                end_dt = datetime.fromisoformat(
-                    f"{parsed_date.isoformat()}T{end_time}:00+09:00"
-                )
-            except ValueError:
-                continue
-
-            if end_dt < start_dt:
+            if missing:
                 raise ValueError(
-                    f"{persona_id}: event {index} ends before it starts"
+                    f"{branch}/{persona_id}: event missing fields {missing}"
                 )
 
-            charge = item.get("charge")
-
-            # 지출이 명확한 숫자일 때만 기록한다.
-            if isinstance(charge, (int, float)) and not isinstance(charge, bool):
-                spend = charge
-            else:
-                spend = None
-
-            response = {
-                "decision": action,
-                "location": location,
-            }
-
-            if spend is not None:
-                response["spend"] = spend
-
-            events.append({
-                "event_id": (
-                    f"EVT_{run.get('mode', 'unknown')}_"
-                    f"{persona_id}_{index:03d}"
-                ),
-                "timestamp": start_dt.isoformat(),
-                "mode": str(run.get("mode", "unknown")),
-                "trigger": item.get("source", "unknown"),
-                "api_call_record": {
-                    "llm_raw_response": json.dumps(
-                        response,
-                        ensure_ascii=False,
-                    )
-                },
-                "state_snapshot_before": {
-                    "location": previous_location,
-                },
-                "state_snapshot_after": {
-                    "location": location,
-                },
-            })
-
-            previous_location = location
+            events.append(deepcopy(event))
 
     if not events:
-        raise ValueError("No convertible autonomy events found")
+        raise ValueError(
+            f"No Replay events found for branch={branch!r}"
+        )
+
+    events.sort(key=_event_sort_key)
 
     return {
         "simulation_metadata": {
             "project": "walkerhill-simulation",
-            "version": str(meta.get("version", "unknown")),
+            "version": str(engine.get("version", "unknown")),
             "max_rounds": None,
             "source": "autonomy",
-            "source_mode": run.get("mode"),
-            "scenario_date": parsed_date.isoformat(),
+            "source_mode": document.get("mode"),
+            "source_branch": branch,
         },
         "replay_event_stream": events,
     }
@@ -146,7 +114,11 @@ def main() -> int:
     )
     parser.add_argument("input_json", type=Path)
     parser.add_argument("output_json", type=Path)
-    parser.add_argument("--date", required=True)
+    parser.add_argument(
+        "--branch",
+        choices=("current", "baseline"),
+        default="current",
+    )
 
     args = parser.parse_args()
 
@@ -156,7 +128,7 @@ def main() -> int:
 
     replay_document = convert_autonomy_to_replay(
         document,
-        scenario_date=args.date,
+        branch=args.branch,
     )
 
     args.output_json.parent.mkdir(
@@ -174,10 +146,8 @@ def main() -> int:
     )
 
     print("Replay JSON generated:", args.output_json)
-    print(
-        "Events:",
-        len(replay_document["replay_event_stream"]),
-    )
+    print("Branch:", args.branch)
+    print("Events:", len(replay_document["replay_event_stream"]))
 
     return 0
 
