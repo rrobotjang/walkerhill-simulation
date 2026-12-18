@@ -526,7 +526,23 @@ def _autonomy_branch(
         visit = row.get("visit") if branch == "personas" else current_visit
         visits[persona_id] = visit if isinstance(visit, dict) else {}
     return {"plans": plans, "visits": visits}
-
+    for event in events:
+        original_label = event.metadata.get("label") or event.action
+    
+        scene = {
+            "time": event.start_time,
+            "end_time": event.end_time,
+            "venue_id": event.venue_id,
+            "domain": event.domain,
+            "label": original_label,
+            "action_label": original_label,
+            "action_amount_krw": event.amount.value_krw,
+            "action_source": event.source,
+            "amount_status": event.amount.status,
+            "raw_index": event.raw_index,
+            "event_id": event.event_id,
+        }
+        plans[event.persona_id]["scenes"].append(scene)
 
 async def _estimate_autonomy_branch(
     response: dict[str, Any],
