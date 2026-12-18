@@ -7,16 +7,20 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from .graph import FNB_VENUES
+from .graph import FACILITIES, FNB_VENUES
 
 KNOWN_TRAVEL_MINUTES = {("PIZZA_HILL", "LUX_BAR"): 12}
 VENUE_ALIASES = {"LUXBAR": "LUX_BAR"}
-VENUE_WINDOWS = {venue_id: window for venue_id, _, _, window in FNB_VENUES}
+# Replay supports both F&B venues and general facilities.
+DESTINATION_WINDOWS = {
+    destination_id: window
+    for destination_id, _, _, window in (*FNB_VENUES, *FACILITIES)
+}
 
 
 def _canonical_venue(value: str) -> str | None:
     normalized = value.strip().upper().replace(" ", "_").replace("-", "_")
-    if normalized in VENUE_WINDOWS:
+    if normalized in DESTINATION_WINDOWS:
         return normalized
     return VENUE_ALIASES.get(normalized)
 
@@ -76,7 +80,7 @@ def _parse_clock(value: str) -> int:
 
 
 def _inside_service_window(venue_id: str, arrival: datetime) -> bool | None:
-    window = VENUE_WINDOWS.get(venue_id)
+    window = DESTINATION_WINDOWS.get(venue_id)
     if window is None or "-" not in window:
         return None
     opens_text, closes_text = window.split("-", maxsplit=1)
@@ -210,6 +214,58 @@ def replay_scenario(document: dict[str, Any]) -> dict[str, Any]:
             )
             continue
         
+        # Leave is a hotel-exit state transition, not a venue visit.
+        if _event_action(response) in {"leave", "exit", "check_out", "checkout"}:
+            origin = _canonical_origin(before.get("location"))
+            reported_location = after.get("location")
+            response_location = response.get("location")
+
+            normalized_response_location = (
+                response_location.strip().upper().replace(" ", "_").replace("-", "_")
+                if isinstance(response_location, str)
+                else None
+            )
+            normalized_reported_location = (
+                reported_location.strip().upper().replace(" ", "_").replace("-", "_")
+                if isinstance(reported_location, str)
+                else None
+            )
+
+            if origin is None:
+                raise ValueError(
+                    f"{event_id}: leave event has an unsupported origin"
+                )
+
+            location_matches = (
+                normalized_response_location == "HOTEL_GATE"
+                and normalized_reported_location == "HOTEL_GATE"
+            )
+
+            checks["destination"] = {
+                "status": "passed" if location_matches else "failed",
+                "action": "leave",
+                "origin": origin,
+                "expected_location": "HOTEL_GATE",
+                "reported_location": reported_location,
+            }
+
+            replayed.append(
+                {
+                    "event_id": event_id,
+                    "round": event.get("round"),
+                    "mode": mode,
+                    "timestamp": timestamp_text,
+                    "trigger": event.get("trigger"),
+                    "action": "leave",
+                    "target_outlet": None,
+                    "location": "HOTEL_GATE",
+                    "spend_krw": spend,
+                    "checks": checks,
+                    "recorded_invariant_claim": event.get("invariant_check_result"),
+                }
+            )
+            continue
+
         if target is None:
             raise ValueError(
                 f"{event_id}: response does not identify a supported venue"
@@ -314,7 +370,7 @@ def replay_scenario(document: dict[str, Any]) -> dict[str, Any]:
             checks["operating_window"] = {
                 "status": "passed" if is_open else "failed",
                 "checked_at": arrival.isoformat(),
-                "service_window": VENUE_WINDOWS[target],
+                "service_window": DESTINATION_WINDOWS[target],
             }
 
         replayed.append(

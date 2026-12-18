@@ -118,3 +118,33 @@ def test_replay_reports_modes_as_independent_scenarios():
     result = replay_scenario(_scenario(winter, summer))
 
     assert any("multiple modes" in warning for warning in result["warnings"])
+
+
+def test_replay_supports_general_facility_destination():
+    event = {
+        "event_id": "EVT_WINE_FAIR_001",
+        "round": 1,
+        "timestamp": "2026-12-18T17:30:00+09:00",
+        "mode": "many",
+        "trigger": "choice",
+        "state_snapshot_before": {
+            "location": "HOTEL_GATE",
+        },
+        "state_snapshot_after": {
+            "location": "FOREST_PARK",
+        },
+        "api_call_record": {
+            "llm_raw_response": json.dumps({
+                "decision": "WINE_FAIR",
+                "location": "FOREST_PARK",
+                "spend": 0,
+            })
+        },
+    }
+
+    result = replay_scenario(_scenario(event))
+    replayed_event = result["events"][0]
+
+    assert replayed_event["target_outlet"] == "FOREST_PARK"
+    assert replayed_event["checks"]["destination"]["status"] == "passed"
+    assert replayed_event["checks"]["operating_window"]["status"] == "not_checked"
