@@ -150,8 +150,7 @@ def autonomy_branch_to_events(
                     raw_index=index,
                     metadata={
                         "label": action.get("label"),
-                    },
-                    )
+                    })
             except Exception as exc:
                 issues.append({
                     "persona_id": persona_id,
