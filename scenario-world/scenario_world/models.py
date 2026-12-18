@@ -56,7 +56,7 @@ class AmountProvenance(BaseModel):
     model_config = ConfigDict(frozen=True)
 
     value_krw: Optional[int] = Field(default=None, ge=0)
-    status: Literal["actual", "estimated", "zero", "unknown"] = "unknown"
+    status: Literal["actual", "estimated", "reported", "zero", "unknown"] = "unknown"
     source: Optional[str] = None
 
     @model_validator(mode="after")
@@ -67,12 +67,12 @@ class AmountProvenance(BaseModel):
         if self.status == "zero" and self.value_krw != 0:
             raise ValueError("zero amount must have value_krw=0")
 
-        if self.status in ("actual", "estimated") and self.value_krw is None:
+        if self.status in ("actual", "estimated", "reported") and self.value_krw is None:
             raise ValueError(
                 f"{self.status} amount requires value_krw"
             )
 
-        if self.status in ("actual", "estimated") and self.value_krw == 0:
+        if self.status in ("actual", "estimated", "reported") and self.value_krw == 0:
             raise ValueError(
                 "Use status='zero' for a confirmed zero amount"
             )
