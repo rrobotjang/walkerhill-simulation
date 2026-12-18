@@ -74,12 +74,19 @@ def _action_metadata(scene: dict[str, Any]) -> dict[str, Any]:
     label = scene.get("action_label") or scene.get("action") or scene.get("label")
     if label is not None:
         metadata["action_label"] = str(label)
-    amount = _action_amount_krw(scene)
-    if amount:
-        metadata["action_amount_krw"] = amount
+    amount_present = (
+        scene.get("action_amount_krw") is not None
+        or scene.get("amount_krw") is not None
+        or scene.get("charge") is not None
+    )
+
+    if amount_present:
+        metadata["action_amount_krw"] = _action_amount_krw(scene)
+
     source = scene.get("action_source") or scene.get("source")
     if source is not None:
         metadata["action_source"] = str(source)
+
     return metadata
 
 
