@@ -50,6 +50,63 @@ class GraphEdge(BaseModel):
     attrs: dict[str, Any] = Field(default_factory=dict)
 
 
+class AmountProvenance(BaseModel):
+    """Money value with explicit certainty and source."""
+
+    model_config = ConfigDict(frozen=True)
+
+    value_krw: Optional[int] = Field(default=None, ge=0)
+    status: Literal["actual", "estimated", "zero", "unknown"] = "unknown"
+    source: Optional[str] = None
+
+    @model_validator(mode="after")
+    def validate_amount_status(self) -> "AmountProvenance":
+        if self.status == "unknown" and self.value_krw is not None:
+            raise ValueError("unknown amount must have value_krw=None")
+
+        if self.status == "zero" and self.value_krw != 0:
+            raise ValueError("zero amount must have value_krw=0")
+
+        if self.status in ("actual", "estimated") and self.value_krw is None:
+            raise ValueError(
+                f"{self.status} amount requires value_krw"
+            )
+
+        if self.status in ("actual", "estimated") and self.value_krw == 0:
+            raise ValueError(
+                "Use status='zero' for a confirmed zero amount"
+            )
+
+        return self
+
+
+class CanonicalEvent(BaseModel):
+    """Normalized event shared by Walkerhill Core Engine modules."""
+
+    model_config = ConfigDict(frozen=True)
+
+    event_id: str
+    persona_id: str
+
+    branch: Literal["current", "baseline", "standalone"] = "standalone"
+
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+
+    action: Optional[str] = None
+    venue_id: Optional[str] = None
+    domain: Optional[str] = None
+
+    amount: AmountProvenance = Field(
+        default_factory=AmountProvenance
+    )
+
+    source: Optional[str] = None
+    raw_index: Optional[int] = Field(default=None, ge=0)
+
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+
 class ScenarioRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
