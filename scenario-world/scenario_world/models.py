@@ -187,7 +187,7 @@ class AutonomyRequest(BaseModel):
 
     persona_ids: list[str] = Field(min_length=1, max_length=11)
     mode: Literal["one", "many"] = "one"
-    engine: Literal["hillink", "llm_react"] = "hillink"
+    engine: Literal["hillink", "llm_react", "llm_react_hillink"] = "hillink"
     prompt: str = Field(
         default=(
             "Simulate one independent Walkerhill autonomy day for each persona. "
@@ -218,6 +218,8 @@ class AutonomyRequest(BaseModel):
             raise ValueError("mode=one requires exactly one persona")
         if self.mode == "many" and len(self.persona_ids) < 2:
             raise ValueError("mode=many requires at least two personas")
+        if self.engine == "llm_react_hillink" and self.compare:
+            raise ValueError("llm_react_hillink does not support compare=True")
         return self
 
 

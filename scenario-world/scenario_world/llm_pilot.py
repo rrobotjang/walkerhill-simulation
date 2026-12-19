@@ -759,3 +759,321 @@ async def run_autonomy_llm_react(
         "scenario_prompt": request.prompt,
         "intervention_effect": intervention_effect,
     }
+
+
+def _hillink_action_code(
+    location: str,
+    detail: str,
+    rationale: str,
+    intervention: str,
+    time_value: str,
+    is_wine_fair: bool = False,
+) -> str | None:
+    """Translate a validated Scenario World intent into a HILLINK action."""
+    key = location.strip().upper()
+    text = f"{detail} {rationale}".casefold()
+
+    # 와인페어는 GLM의 명시적인 이벤트 의도 검증을 통과한 경우에만 허용
+    if is_wine_fair and intervention == "wine_fair_1300":
+        return "wine_fair"
+
+    # 식당은 식사 의도와 시간대를 함께 검증
+    meal_words = ("점심", "저녁", "식사", "런치", "디너", "meal", "lunch", "dinner", "dining")
+    dinner_words = ("저녁", "디너", "dinner", "supper")
+    is_meal = any(word in text for word in meal_words)
+
+    restaurant_actions = {
+        "GEUMRYONG": "lunch_geumryong",
+        "ONDAL": "lunch_ondal",
+        "MOEGI": "lunch_moegi",
+        "MYONGWOLGWAN": "lunch_myongwol",
+        "PIZZA_HILL": "lunch_pizzahill",
+    }
+
+    if key in restaurant_actions:
+        if not is_meal:
+            return None
+        hour, minute = map(int, time_value.split(":"))
+        is_dinner = (
+            any(word in text for word in dinner_words)
+            or hour >= 17
+        )
+        return "dinner" if is_dinner else restaurant_actions[key]
+
+    if key == "THE_PAVILION":
+        if is_meal:
+            hour, _ = map(int, time_value.split(":"))
+            return "dinner" if hour >= 17 or any(
+                word in text for word in dinner_words
+            ) else "lunch_cafe"
+        return "cafe"
+
+    if key == "LE_PASSAGE":
+        if is_meal:
+            hour, _ = map(int, time_value.split(":"))
+            return "dinner" if hour >= 17 or any(
+                word in text for word in dinner_words
+            ) else "lunch_bakery"
+        return "bakery"
+
+    if key == "ROOM_MEAL":
+        if not is_meal:
+            return None
+        hour, _ = map(int, time_value.split(":"))
+        return "dinner" if hour >= 17 or any(
+            word in text for word in dinner_words
+        ) else "lunch_room"
+
+    direct = {
+        "POOL": "pool",
+        "SAUNA": "sauna",
+        "SKYARD": "footbath",
+        "FOREST_WALK": "forest_walk",
+        "GARDEN_WALK": "garden_walk",
+        "RIVERPARK": "riverpark",
+        "FITNESS": "fitness",
+        "GRAND_CLUB_LOUNGE": "lounge",
+        "LUX_BAR": "luxbar",
+        "CAFE": "cafe",
+        "BAKERY": "bakery",
+        "LOUNGE": "lounge",
+        "LIBRARY": "library",
+        "THEATRE": "theatre",
+        "NIGHT_FOOTBATH": "night_footbath",
+        "NIGHT_WALK": "night_walk",
+        "FOREST_PARK": "forest_walk",
+    }
+    return direct.get(key)
+
+
+async def run_autonomy_llm_react_hillink(
+    request: AutonomyRequest,
+    persona_ids: list[str],
+    catalog: PersonaCatalog,
+    store: GraphStore,
+    settings: Settings,
+    llm: LLMClient | None,
+    interventions: dict[str, Any],
+    initial_states: dict[str, Any],
+) -> dict[str, Any]:
+    """Generate external HILLINK intents from GLM ReAct; does not simulate execution."""
+    if not settings.llm_enabled or not settings.llm_api_key or llm is None:
+        raise LLMError(
+            "GLM-to-HILLINK requires SCENARIO_REPORT_LLM=1 and a configured LLM API key."
+        )
+
+    intervention_label = interventions.get(request.intervention)
+    if not isinstance(intervention_label, str):
+        raise LLMError(
+            f"HILLINK autonomy metadata does not define intervention {request.intervention!r}."
+        )
+
+    if not isinstance(initial_states, dict):
+        raise LLMError("HILLINK Preview did not return persona initial states.")
+    for pid in persona_ids:
+        state = initial_states.get(pid)
+        start_time = state.get("start_time") if isinstance(state, dict) else None
+        if not isinstance(start_time, str) or not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", start_time):
+            raise LLMError(f"HILLINK Preview returned no valid start_time for {pid}.")
+
+    external_intents: dict[str, list[dict[str, str]]] = {}
+    traces: dict[str, list[dict[str, Any]]] = {}
+    blocked_actions: dict[str, list[dict[str, Any]]] = {}
+    models_used: list[str] = []
+    semaphore = asyncio.Semaphore(3)
+
+    system = (
+        "You are a ReAct planner proposing actions for a hotel guest. "
+        "Use only the supplied persona, graph facts, prompt and intervention. "
+        "Use query_graph before selecting a venue when details are needed. "
+        "Return exactly one JSON object with rationale, action, target, time, "
+        "detail, amount_krw, summary_note. action must be query_graph, "
+        "visit_and_spend, or finish. Use exact graph venue IDs. "
+        "Use local HH:MM times in non-decreasing order. "
+        "Never invent venues or claim that an action has been executed. "
+        "amount_krw is ignored by the execution system."
+    )
+
+    async def plan_persona(pid: str) -> tuple[str, list[dict[str, str]], list[dict[str, Any]], list[dict[str, Any]]]:
+        async with semaphore:
+            persona = catalog.by_id[pid]
+            subgraph = store.neighbors(f"persona:{pid}")
+            persona_edges = [
+                f"{edge['kind']} -> {edge['dst']}"
+                for edge in subgraph.get("edges", [])
+            ]
+            history: list[dict[str, Any]] = []
+            intents: list[dict[str, str]] = []
+            trace_items: list[dict[str, Any]] = []
+            blocked: list[dict[str, Any]] = []
+            current_time = initial_states[pid]["start_time"]
+            visited: list[str] = []
+            intervention_context = {
+                "id": request.intervention,
+                "label": intervention_label,
+                "effect": _intervention_effect(request.intervention),
+            }
+
+            for turn in range(1, MAX_REACT_TURNS + 1):
+                user_payload = {
+                    "turn": turn,
+                    "max_turns": MAX_REACT_TURNS,
+                    "persona": {
+                        "id": persona.id,
+                        "type_group": persona.type_group,
+                        "ontology_type": persona.ontology_type,
+                        "ontology_edges": persona_edges,
+                    },
+                    "mode": request.mode,
+                    "seed": request.seed,
+                    "scenario_prompt": request.prompt,
+                    "intervention": intervention_context,
+                    "graph": {"venue_targets": _venue_targets(store)},
+                    "state": {
+                        "current_time": current_time,
+                        "visited_venues": visited,
+                    },
+                    "history": history,
+                }
+                result = await llm.chat(
+                    system=system,
+                    user=json.dumps(user_payload, ensure_ascii=False),
+                    temperature=0.2,
+                    max_tokens=800,
+                    json_mode=True,
+                )
+                models_used.append(result.model)
+                try:
+                    step = _parse_json_object(result.text)
+                except ValueError as exc:
+                    raise LLMError(
+                        f"Invalid GLM action JSON for {pid}: {exc}"
+                    ) from exc
+
+                rationale = str(step.get("rationale") or "")[:500]
+                action = str(step.get("action") or "").strip()
+                target = str(step.get("target") or "").strip()
+
+                if action == "finish":
+                    trace = {
+                        "turn": turn,
+                        "rationale": rationale,
+                        "action": action,
+                        "target": target,
+                        "observation": {"completed": True},
+                    }
+                    trace_items.append(trace)
+                    break
+
+                if action == "query_graph":
+                    observation = _lookup_graph(store, target or "all_venues")
+                elif action == "visit_and_spend":
+                    time_value = str(step.get("time") or current_time)
+                    if not re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", time_value):
+                        raise LLMError(f"Invalid GLM time {time_value!r} for {pid}")
+                    if _clock_minutes(time_value) < _clock_minutes(current_time):
+                        raise LLMError(
+                            f"GLM returned out-of-order time {time_value!r} for {pid}"
+                        )
+
+                    detail = str(step.get("detail") or target)
+                    is_wine_fair = request.intervention == "wine_fair_1300" and (
+                        target.casefold().replace(" ", "_") in {"wine_fair", "wine_fair_1300"}
+                        or "와인페어" in detail.casefold()
+                    )
+                    graph_info = {} if is_wine_fair else _lookup_graph(store, target)
+                    node = graph_info.get("node") if isinstance(graph_info, dict) else None
+
+                    if is_wine_fair:
+                        location = "FOREST_PARK"
+                        venue_label = "포레스트 파크 와인페어"
+                        service_window = "09:00-21:00"
+                    elif isinstance(node, dict) and node.get("kind") in {"fnb_venue", "facility"}:
+                        location = str(node.get("id", "")).removeprefix("venue:")
+                        venue_label = str(node.get("label") or location)
+                        attrs = node.get("attrs") if isinstance(node.get("attrs"), dict) else {}
+                        service_window = attrs.get("service_window")
+                    else:
+                        observation = {"error": f"venue_not_found: {target}"}
+                        trace = {
+                            "turn": turn,
+                            "rationale": rationale,
+                            "action": action,
+                            "target": target,
+                            "observation": observation,
+                        }
+                        trace_items.append(trace)
+                        history.append(trace)
+                        continue
+
+                    block_reason = _action_block_reason(
+                        request.intervention, target, venue_label, time_value, service_window
+                    )
+                    if block_reason:
+                        blocked_item = {
+                            "time": time_value,
+                            "target": target,
+                            "reason": block_reason,
+                        }
+                        blocked.append(blocked_item)
+                        observation = {"blocked": True, **blocked_item}
+                    else:
+                        option = _hillink_action_code(
+                            location,
+                            detail,
+                            rationale,
+                            request.intervention,
+                            time_value,
+                            is_wine_fair=is_wine_fair,
+                        )
+                        if option is None:
+                            blocked_item = {
+                                "time": time_value,
+                                "target": target,
+                                "reason": f"No verified HILLINK action mapping for {location}.",
+                            }
+                            blocked.append(blocked_item)
+                            observation = {"blocked": True, **blocked_item}
+                        else:
+                            intents.append({
+                                "option": option,
+                                "at": time_value,
+                                "why": rationale[:120],
+                            })
+                            current_time = time_value
+                            visited.append(location)
+                            observation = {
+                                "intent_created": True,
+                                "venue_id": location,
+                                "time": time_value,
+                                "hillink_option": option,
+                            }
+                else:
+                    raise LLMError(
+                        f"GLM returned unsupported action {action!r} for {pid}"
+                    )
+
+                trace = {
+                    "turn": turn,
+                    "rationale": rationale,
+                    "action": action,
+                    "target": target,
+                    "observation": observation,
+                }
+                trace_items.append(trace)
+                history.append(trace)
+
+            return pid, intents, trace_items, blocked
+
+    results = await asyncio.gather(*(plan_persona(pid) for pid in persona_ids))
+    for pid, intents, trace_items, blocked in results:
+        external_intents[pid] = intents
+        traces[pid] = trace_items
+        blocked_actions[pid] = blocked
+
+    return {
+        "external_intents": external_intents,
+        "react_trace": traces,
+        "blocked_actions": blocked_actions,
+        "models_used": sorted(set(models_used)),
+    }

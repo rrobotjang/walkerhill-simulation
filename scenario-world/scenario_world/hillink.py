@@ -21,6 +21,8 @@ class VisitClient(Protocol):
 class AutonomyClient(Protocol):
     async def autonomy_meta(self) -> dict[str, Any]: ...
 
+    async def autonomy_preview(self, payload: dict[str, Any]) -> dict[str, Any]: ...
+
     async def run_autonomy(self, payload: dict[str, Any]) -> dict[str, Any]: ...
 
 
@@ -38,6 +40,9 @@ class HillinkClient(VisitClient, AutonomyClient):
 
     async def autonomy_meta(self) -> dict[str, Any]:
         return await self._request("GET", "/api/autonomy/meta", None, operation="autonomy meta")
+
+    async def autonomy_preview(self, payload: dict[str, Any]) -> dict[str, Any]:
+        return await self._request("POST", "/api/autonomy/preview", payload, operation="autonomy preview")
 
     async def run_autonomy(self, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._request("POST", "/api/autonomy", payload, operation="autonomy")
@@ -99,6 +104,15 @@ class FixtureHillinkClient:
         if not isinstance(meta, dict):
             raise HillinkError("autonomy fixture must include a meta object")
         return meta
+
+    async def autonomy_preview(self, payload: dict[str, Any]) -> dict[str, Any]:
+        data = self._read_autonomy_fixture()
+        preview = data.get("preview")
+        if not isinstance(preview, dict):
+            raise HillinkError("autonomy fixture must include a preview object")
+        result = dict(preview)
+        result.setdefault("request_echo", payload)
+        return result
 
     async def run_autonomy(self, payload: dict[str, Any]) -> dict[str, Any]:
         data = self._read_autonomy_fixture()

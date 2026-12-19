@@ -10,7 +10,11 @@ from .graph import GraphStore
 from .hillink import HillinkApi, HillinkError
 from .interpretation import generate_interpretation
 from .llm import LLMClient
-from .llm_pilot import run_autonomy_llm_react, run_llm_pilot
+from .llm_pilot import (
+    run_autonomy_llm_react,
+    run_autonomy_llm_react_hillink,
+    run_llm_pilot,
+)
 from .models import (
     AutonomyRequest,
     Interpretation,
@@ -176,6 +180,45 @@ class ScenarioService:
                 self.llm,
                 interventions,
             )
+        elif request.engine == "llm_react_hillink":
+            meta = await self.hillink.autonomy_meta()
+            interventions = meta.get("interventions")
+            if not isinstance(interventions, dict):
+                raise HillinkError("HILLINK autonomy metadata is missing interventions")
+
+            payload = build_autonomy_payload(request, persona_ids)
+            preview_payload = {
+                key: payload[key]
+                for key in ("personas", "intervention", "seed")
+                if key in payload
+            }
+            preview = await self.hillink.autonomy_preview(preview_payload)
+            initial_states = preview.get("personas")
+            if not isinstance(initial_states, dict):
+                raise HillinkError("HILLINK Preview response is missing persona states")
+
+            plan = await run_autonomy_llm_react_hillink(
+                request,
+                persona_ids,
+                self.catalog,
+                self.store,
+                self.settings,
+                self.llm,
+                interventions,
+                initial_states,
+            )
+            payload["external_intents"] = plan["external_intents"]
+            response = await self.hillink.run_autonomy(payload)
+
+            response["react_trace"] = plan["react_trace"]
+            response["blocked_actions"] = plan["blocked_actions"]
+            engine = response.get("engine")
+            if not isinstance(engine, dict):
+                engine = {}
+                response["engine"] = engine
+            engine["models_used"] = plan["models_used"]
+            engine["llm_backend"] = "Scenario World GLM ReAct"
+            engine["execution_mode"] = "HILLINK_EXECUTED_EXTERNAL_GLM_PLAN"
         else:
             payload = build_autonomy_payload(request, persona_ids)
             response = await self.hillink.run_autonomy(payload)
